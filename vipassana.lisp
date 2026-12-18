@@ -153,7 +153,7 @@ parents A and B, or just VALUE if neither parent is a node."
                            (and (node-p b) b) (float db 1d0))))
         (when (listp *tape*) (push n *tape*))
         n)
-      value))
+    value))
 
 (defun dbl (x)
   "X as a double-float (a complex number becomes a complex of double-floats; an
@@ -172,15 +172,15 @@ automatic-differentiation node is returned unchanged)."
 
 (defparameter *lanczos*
   #(676.5203681218851d0 -1259.1392167224028d0 771.32342877765313d0
-    -176.61502916214059d0 12.507343278686905d0 -0.13857109526572012d0
-    9.9843695780195716d-6 1.5056327351493116d-7))
+                        -176.61502916214059d0 12.507343278686905d0 -0.13857109526572012d0
+                        9.9843695780195716d-6 1.5056327351493116d-7))
 
 (declaim (type (simple-array double-float (8)) *lanczos-d*))
 (defparameter *lanczos-d*
   (make-array 8 :element-type 'double-float
-                :initial-contents '(676.5203681218851d0 -1259.1392167224028d0 771.32342877765313d0
-                                    -176.61502916214059d0 12.507343278686905d0 -0.13857109526572012d0
-                                    9.9843695780195716d-6 1.5056327351493116d-7)))
+              :initial-contents '(676.5203681218851d0 -1259.1392167224028d0 771.32342877765313d0
+                                                      -176.61502916214059d0 12.507343278686905d0 -0.13857109526572012d0
+                                                      9.9843695780195716d-6 1.5056327351493116d-7)))
 
 (declaim (inline %log-gamma-fast))
 (defun %log-gamma-fast (x)
@@ -200,16 +200,16 @@ arguments with a positive real part."
   (let ((x (dbl x)))
     (if (< (realpart x) 0.5d0)
         (- (log (/ pi (sin (* pi x)))) (log-gamma (- 1d0 x)))
-        (let* ((x (- x 1d0))
-               (a 0.99999999999980993d0)
-               (tt (+ x 7.5d0)))
-          (loop for c across *lanczos*
-                for i from 1
-                do (incf a (/ c (+ x i))))
-          (+ (* 0.5d0 (log (* 2d0 pi)))
-             (* (+ x 0.5d0) (log tt))
-             (- tt)
-             (log a))))))
+      (let* ((x (- x 1d0))
+             (a 0.99999999999980993d0)
+             (tt (+ x 7.5d0)))
+        (loop for c across *lanczos*
+              for i from 1
+              do (incf a (/ c (+ x i))))
+        (+ (* 0.5d0 (log (* 2d0 pi)))
+           (* (+ x 0.5d0) (log tt))
+           (- tt)
+           (log a))))))
 
 (defun log-choose (n k)
   "log of the binomial coefficient C(n, k), for real n and k with 0 <= k <= n."
@@ -225,16 +225,16 @@ arguments with a positive real part."
   "A draw from Gamma(shape K, scale 1), by the Marsaglia-Tsang method."
   (if (< k 1d0)
       (* (gamma-sample (+ k 1d0)) (expt (uniform-01) (/ 1d0 k)))
-      (let* ((d (- k (/ 1d0 3d0)))
-             (c (/ 1d0 (sqrt (* 9d0 d)))))
-        (loop
-          (let* ((z (standard-normal))
-                 (v (expt (+ 1d0 (* c z)) 3)))
-            (when (and (> v 0d0)
-                       (< (log (uniform-01))
-                          (+ (* 0.5d0 z z)
-                             (* d (+ (- 1d0 v) (log v))))))
-              (return (* d v))))))))
+    (let* ((d (- k (/ 1d0 3d0)))
+           (c (/ 1d0 (sqrt (* 9d0 d)))))
+      (loop
+       (let* ((z (standard-normal))
+              (v (expt (+ 1d0 (* c z)) 3)))
+         (when (and (> v 0d0)
+                    (< (log (uniform-01))
+                       (+ (* 0.5d0 z z)
+                          (* d (+ (- 1d0 v) (log v))))))
+           (return (* d v))))))))
 
 (defun poisson-sample (lam)
   "A draw from Poisson(LAM).  Large rates are split into chunks of at most 30
@@ -246,7 +246,7 @@ so that exp(-rate) cannot underflow."
                     (p 1d0)
                     (k -1))
                (loop do (incf k)
-                        (setf p (* p (random 1d0)))
+                     (setf p (* p (random 1d0)))
                      while (> p limit))
                (incf total k)
                (decf lam chunk)))
@@ -292,7 +292,7 @@ so that exp(-rate) cannot underflow."
     (if (loop for i below n always (typep (row-major-aref a i) 'double-float))
         (let ((out (make-array (array-dimensions a) :element-type 'double-float)))
           (dotimes (i n out) (setf (row-major-aref out i) (row-major-aref a i))))
-        a)))
+      a)))
 
 (defun %map1 (f a)
   (let ((out (make-array (array-dimensions a))))
@@ -325,19 +325,19 @@ so that exp(-rate) cannot underflow."
 (defun %smul (a b)
   (if (and (numberp a) (numberp b))
       (* a b)
-      (let ((va (%val a)) (vb (%val b))) (%mk (* va vb) a vb b va))))
+    (let ((va (%val a)) (vb (%val b))) (%mk (* va vb) a vb b va))))
 (defun %sdiv (a b)
   (if (and (numberp a) (numberp b))
       (/ a b)
-      (let ((va (%val a)) (vb (%val b)))
-        (%mk (/ va vb) a (/ 1 vb) b (- (/ va (* vb vb)))))))
+    (let ((va (%val a)) (vb (%val b)))
+      (%mk (/ va vb) a (/ 1 vb) b (- (/ va (* vb vb)))))))
 (defun %sneg (a) (%mk (- (%val a)) a -1d0 nil 0d0))
 (defun %sexpt (a b)
   (if (and (numberp a) (numberp b))
       (expt a b)
-      (let* ((va (%val a)) (vb (%val b)) (r (expt va vb)))
-        (%mk r a (if (node-p a) (* vb (expt va (- vb 1))) 0d0)
-               b (if (node-p b) (* r (log va)) 0d0)))))
+    (let* ((va (%val a)) (vb (%val b)) (r (expt va vb)))
+      (%mk r a (if (node-p a) (* vb (expt va (- vb 1))) 0d0)
+           b (if (node-p b) (* r (log va)) 0d0)))))
 
 (declaim (ftype function %fused1 %fused2 %arith2 %arith1 %fused-add %fused-sub %fused-mul %fused-div %fused-neg %rule-expt %vfused-add %vfused-sub %vfused-mul %vfused-div %vfused-neg %vfused-expt))
 (declaim (inline %add2 %sub2 %mul2 %div2))
@@ -397,8 +397,8 @@ and its derivative."
        (let ((,v (%elt-dv sa i)))
          (declare (type double-float ,v))
          (multiple-value-bind (value dv) ,form
-           (declare (type double-float value dv))
-           (setf (aref d i) dv (svref so i) (%make-node value nil 0d0 nil 0d0)))))
+                              (declare (type double-float value dv))
+                              (setf (aref d i) dv (svref so i) (%make-node value nil 0d0 nil 0d0)))))
      (when (simple-vector-p sa)
        (%on-tape
         (lambda ()
@@ -439,10 +439,10 @@ broadcast) with one tape entry for all the elements."
                   (unless (zerop g)
                     (if a-arr
                         (when (simple-vector-p sa) (%add-adjoint (svref sa i) (* g (aref pa i))))
-                        (incf total-a (* g (aref pa i))))
+                      (incf total-a (* g (aref pa i))))
                     (if b-arr
                         (when (simple-vector-p sb) (%add-adjoint (svref sb i) (* g (aref pb i))))
-                        (incf total-b (* g (aref pb i)))))))
+                      (incf total-b (* g (aref pb i)))))))
               (unless a-arr (%add-adjoint a total-a))
               (unless b-arr (%add-adjoint b total-b)))))
          out))))
@@ -563,30 +563,30 @@ OWNER is the vnode or scalar node that receives the adjoint, or NIL."
   "Elementwise binary operation with vnodes: one loop, one tape entry."
   `(defun ,name (a b)
      (multiple-value-bind (xa ca oa dima) (%operand a)
-       (multiple-value-bind (xb cb ob dimb) (%operand b)
-         (declare (type double-float ca cb))
-         (when (and xa xb (not (equal dima dimb)))
-           (error "$ operation on arrays of different dimensions: ~a and ~a" dima dimb))
-         (let* ((dims (or dima dimb)) (n (if xa (length xa) (length xb)))
-                (out (make-array n :element-type 'double-float))
-                (pa (make-array n :element-type 'double-float))
-                (pb (make-array n :element-type 'double-float)))
-           (declare (type fixnum n) (type (simple-array double-float (*)) out pa pb))
-           (dotimes (i n)
-             (let ((,va (if xa (aref (the (simple-array double-float (*)) xa) i) ca))
-                   (,vb (if xb (aref (the (simple-array double-float (*)) xb) i) cb)))
-               (declare (type double-float ,va ,vb))
-               (setf (aref out i) ,value (aref pa i) ,da (aref pb i) ,db)))
-           (let ((r (%new-vnode out dims)))
-             (%on-tape (lambda () (when oa (%vback r oa pa)) (when ob (%vback r ob pb))))
-             r))))))
+                          (multiple-value-bind (xb cb ob dimb) (%operand b)
+                                               (declare (type double-float ca cb))
+                                               (when (and xa xb (not (equal dima dimb)))
+                                                 (error "$ operation on arrays of different dimensions: ~a and ~a" dima dimb))
+                                               (let* ((dims (or dima dimb)) (n (if xa (length xa) (length xb)))
+                                                      (out (make-array n :element-type 'double-float))
+                                                      (pa (make-array n :element-type 'double-float))
+                                                      (pb (make-array n :element-type 'double-float)))
+                                                 (declare (type fixnum n) (type (simple-array double-float (*)) out pa pb))
+                                                 (dotimes (i n)
+                                                   (let ((,va (if xa (aref (the (simple-array double-float (*)) xa) i) ca))
+                                                         (,vb (if xb (aref (the (simple-array double-float (*)) xb) i) cb)))
+                                                     (declare (type double-float ,va ,vb))
+                                                     (setf (aref out i) ,value (aref pa i) ,da (aref pb i) ,db)))
+                                                 (let ((r (%new-vnode out dims)))
+                                                   (%on-tape (lambda () (when oa (%vback r oa pa)) (when ob (%vback r ob pb))))
+                                                   r))))))
 
 (%define-vfused2 %vfused-add (a b) (+ a b) 1d0 1d0)
 (%define-vfused2 %vfused-sub (a b) (- a b) 1d0 -1d0)
 (%define-vfused2 %vfused-mul (a b) (* a b) b a)
 (%define-vfused2 %vfused-div (a b) (/ a b) (/ 1d0 b) (- (/ a (* b b))))
 (%define-vfused2 %vfused-expt (a b) (expt a b) (* b (expt a (- b 1d0)))
-  (if (> a 0d0) (* (expt a b) (log a)) 0d0))
+                 (if (> a 0d0) (* (expt a b) (log a)) 0d0))
 
 (defmacro %vfused1-loop (a v form)
   "Elementwise function of a vnode or array A of nodes.  FORM, with V bound to an
@@ -600,8 +600,8 @@ element's value, returns the function value and its derivative."
        (let ((,v (aref x i)))
          (declare (type double-float ,v))
          (multiple-value-bind (value dv) ,form
-           (declare (type double-float value dv))
-           (setf (aref y i) value (aref d i) dv))))
+                              (declare (type double-float value dv))
+                              (setf (aref y i) value (aref d i) dv))))
      (let ((r (%new-vnode y (vnode-dims in))))
        (%on-tape (lambda () (%vback r in d)))
        r)))
@@ -614,10 +614,10 @@ the function at a real number; an array of nodes then goes through the fused
 rule (one tape entry for the whole array)."
   `(progn (declaim (inline ,name))
           (defun ,name (x) ,doc
-            (cond ((numberp x) (,fn x))
-                  ((node-p x) (,node-fn x))
-                  (t (%arith1 #',(intern (format nil "~a-F" node-fn) (symbol-package node-fn)) #',name x
-                      #',(intern (format nil "~a-V" node-fn) (symbol-package node-fn))))))))
+                 (cond ((numberp x) (,fn x))
+                       ((node-p x) (,node-fn x))
+                       (t (%arith1 #',(intern (format nil "~a-F" node-fn) (symbol-package node-fn)) #',name x
+                                   #',(intern (format nil "~a-V" node-fn) (symbol-package node-fn))))))))
 
 (defmacro %define-node-fn (name (v) form)
   "NAME maps a node to a node.  FORM, with V bound to the node's value, returns
@@ -632,7 +632,7 @@ the value of the function and its derivative."
      (defun ,name (x)
        (let ((,v (node-value x)))
          (multiple-value-bind (value derivative) ,form
-           (%mk value x derivative nil 0d0))))))
+                              (%mk value x derivative nil 0d0))))))
 
 (defun %real-sign-abs (x)
   (if (complexp x) (if (minusp (realpart x)) (- x) x) (abs x)))
@@ -640,13 +640,13 @@ the value of the function and its derivative."
 (defun %log1p (x)
   (if (complexp x)
       (log (+ 1 x))
-      (let* ((x (float x 1d0)) (u (+ 1d0 x)))
-        (if (= u 1d0) x (* (log u) (/ x (- u 1d0)))))))
+    (let* ((x (float x 1d0)) (u (+ 1d0 x)))
+      (if (= u 1d0) x (* (log u) (/ x (- u 1d0)))))))
 
 (defun %sigmoid-number (z)
   (if (>= (realpart z) 0)
       (/ 1 (+ 1 (exp (- z))))
-      (let ((e (exp z))) (/ e (+ 1 e)))))
+    (let ((e (exp z))) (/ e (+ 1 e)))))
 
 (defun digamma (x)
   "The digamma function, the derivative of LOG-GAMMA, for real X (recurrence to
@@ -655,14 +655,14 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
     (declare (type double-float x))
     (if (< x 0.5d0)
         (- (digamma (- 1d0 x)) (/ pi (tan (* pi x))))
-        (let ((acc 0d0))
-          (loop while (< x 10d0) do (decf acc (/ 1d0 x)) (incf x 1d0))
-          (let* ((i (/ 1d0 x)) (i2 (* i i)))
-            (+ acc (log x) (* -0.5d0 i)
-               (* i2 (+ (/ -1d0 12)
-                        (* i2 (+ (/ 1d0 120)
-                                 (* i2 (+ (/ -1d0 252)
-                                          (* i2 (+ (/ 1d0 240) (* i2 (/ -5d0 660))))))))))))))))
+      (let ((acc 0d0))
+        (loop while (< x 10d0) do (decf acc (/ 1d0 x)) (incf x 1d0))
+        (let* ((i (/ 1d0 x)) (i2 (* i i)))
+          (+ acc (log x) (* -0.5d0 i)
+             (* i2 (+ (/ -1d0 12)
+                      (* i2 (+ (/ 1d0 120)
+                               (* i2 (+ (/ -1d0 252)
+                                        (* i2 (+ (/ 1d0 240) (* i2 (/ -5d0 660))))))))))))))))
 
 (%define-node-fn %n-exp (v) (let ((e (exp v))) (values e e)))
 (%define-node-fn %n-log (v) (values (log v) (/ 1d0 v)))
@@ -687,7 +687,7 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
 (%define-unary $tan tan %n-tan "Tangent, elementwise.")
 (%define-unary $tanh tanh %n-tanh "Hyperbolic tangent, elementwise.")
 (%define-unary $abs %real-sign-abs %n-abs
-  "Absolute value, elementwise.  For a complex number it is X or -X by the sign of the real part, so complex-step derivatives are correct.")
+               "Absolute value, elementwise.  For a complex number it is X or -X by the sign of the real part, so complex-step derivatives are correct.")
 (%define-unary $log1p %log1p %n-log1p "log(1 + x), accurate for small x, elementwise.")
 (%define-unary $sigmoid %sigmoid-number %n-sigmoid "The logistic function 1/(1+exp(-x)), elementwise, stable for large |x|.")
 (%define-unary $log-gamma log-gamma %n-log-gamma "log Gamma(x) for x > 0, elementwise.")
@@ -749,7 +749,7 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
          (m (make-array (list r c))))
     (loop for row in rows for i from 0
           do (unless (= (length row) c) (error "$MATRIX: rows of different lengths"))
-             (loop for x in row for j from 0 do (setf (aref m i j) (%float x))))
+          (loop for x in row for j from 0 do (setf (aref m i j) (%float x))))
     (%tighten m)))
 
 (defun $identity (n)
@@ -771,11 +771,11 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
       (let* ((dims (vnode-dims array))
              (k (if (= (length indices) 1)
                     (first indices)
-                    (+ (* (first indices) (second dims)) (second indices))))
+                  (+ (* (first indices) (second dims)) (second indices))))
              (out (%make-node (aref (vnode-value array) k) nil 0d0 nil 0d0)))
         (%on-tape (lambda () (incf (aref (vnode-adjoint array) k) (node-adjoint out))))
         out)
-      (apply #'aref array indices)))
+    (apply #'aref array indices)))
 
 (defun $length (vector)
   "Number of elements of a vector."
@@ -802,63 +802,63 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
       (let ((s 0d0))
         (declare (type double-float s) (type (simple-array double-float (*)) a b) (optimize speed (safety 0)))
         (dotimes (i (length a) s) (incf s (* (aref a i) (aref b i)))))
-      (let ((s 0)) (dotimes (i (length a) s) (setf s (%add2 s (%mul2 (aref a i) (aref b i))))))))
+    (let ((s 0)) (dotimes (i (length a) s) (setf s (%add2 s (%mul2 (aref a i) (aref b i))))))))
 
 (defun %matvec-plain (m v)
   "Matrix times vector."
   (%check-matrix m "$MATVEC") (%check-vector v "$MATVEC")
   (destructuring-bind (r c) (array-dimensions m)
-    (unless (= c (length v)) (error "$MATVEC: matrix has ~d columns, vector length ~d" c (length v)))
-    (when (and (typep m '(simple-array double-float (* *))) (typep v '(simple-array double-float (*))))
-      (return-from %matvec-plain
-        (let ((out (make-array r :element-type 'double-float)))
-          (declare (type (simple-array double-float (* *)) m) (type (simple-array double-float (*)) v out)
-                   (type fixnum r c) (optimize speed (safety 0)))
-          (dotimes (i r out)
-            (let ((s 0d0))
-              (declare (type double-float s))
-              (dotimes (j c) (incf s (* (aref m i j) (aref v j))))
-              (setf (aref out i) s))))))
-    (let ((out (make-array r)))
-      (dotimes (i r)
-        (let ((s 0)) (dotimes (j c) (setf s (%add2 s (%mul2 (aref m i j) (aref v j))))) (setf (aref out i) s)))
-      (%tighten out))))
+                      (unless (= c (length v)) (error "$MATVEC: matrix has ~d columns, vector length ~d" c (length v)))
+                      (when (and (typep m '(simple-array double-float (* *))) (typep v '(simple-array double-float (*))))
+                        (return-from %matvec-plain
+                                     (let ((out (make-array r :element-type 'double-float)))
+                                       (declare (type (simple-array double-float (* *)) m) (type (simple-array double-float (*)) v out)
+                                                (type fixnum r c) (optimize speed (safety 0)))
+                                       (dotimes (i r out)
+                                         (let ((s 0d0))
+                                           (declare (type double-float s))
+                                           (dotimes (j c) (incf s (* (aref m i j) (aref v j))))
+                                           (setf (aref out i) s))))))
+                      (let ((out (make-array r)))
+                        (dotimes (i r)
+                          (let ((s 0)) (dotimes (j c) (setf s (%add2 s (%mul2 (aref m i j) (aref v j))))) (setf (aref out i) s)))
+                        (%tighten out))))
 
 (defun %matmul-plain (a b)
   "Matrix product of two matrices."
   (%check-matrix a "$MATMUL") (%check-matrix b "$MATMUL")
   (destructuring-bind (r k) (array-dimensions a)
-    (destructuring-bind (k2 c) (array-dimensions b)
-      (unless (= k k2) (error "$MATMUL: inner dimensions ~d and ~d" k k2))
-      (when (and (typep a '(simple-array double-float (* *))) (typep b '(simple-array double-float (* *))))
-        (return-from %matmul-plain
-          (let ((out (make-array (list r c) :element-type 'double-float :initial-element 0d0)))
-            (declare (type (simple-array double-float (* *)) a b out) (type fixnum r k c)
-                     (optimize speed (safety 0)))
-            (dotimes (i r out)
-              (dotimes (l k)
-                (let ((ail (aref a i l)))
-                  (dotimes (j c) (incf (aref out i j) (* ail (aref b l j))))))))))
-      (let ((out (make-array (list r c))))
-        (dotimes (i r)
-          (dotimes (j c)
-            (let ((s 0)) (dotimes (l k) (setf s (%add2 s (%mul2 (aref a i l) (aref b l j))))) (setf (aref out i j) s))))
-        (%tighten out)))))
+                      (destructuring-bind (k2 c) (array-dimensions b)
+                                          (unless (= k k2) (error "$MATMUL: inner dimensions ~d and ~d" k k2))
+                                          (when (and (typep a '(simple-array double-float (* *))) (typep b '(simple-array double-float (* *))))
+                                            (return-from %matmul-plain
+                                                         (let ((out (make-array (list r c) :element-type 'double-float :initial-element 0d0)))
+                                                           (declare (type (simple-array double-float (* *)) a b out) (type fixnum r k c)
+                                                                    (optimize speed (safety 0)))
+                                                           (dotimes (i r out)
+                                                             (dotimes (l k)
+                                                               (let ((ail (aref a i l)))
+                                                                 (dotimes (j c) (incf (aref out i j) (* ail (aref b l j))))))))))
+                                          (let ((out (make-array (list r c))))
+                                            (dotimes (i r)
+                                              (dotimes (j c)
+                                                (let ((s 0)) (dotimes (l k) (setf s (%add2 s (%mul2 (aref a i l) (aref b l j))))) (setf (aref out i j) s))))
+                                            (%tighten out)))))
 
 (defun $transpose (m)
   "Transpose of a matrix."
   (when (%vp1 m) (return-from $transpose (%vtranspose m)))
   (%check-matrix m "$TRANSPOSE")
   (destructuring-bind (r c) (array-dimensions m)
-    (let ((out (make-array (list c r))))
-      (dotimes (i r) (dotimes (j c) (setf (aref out j i) (aref m i j))))
-      (%tighten out))))
+                      (let ((out (make-array (list c r))))
+                        (dotimes (i r) (dotimes (j c) (setf (aref out j i) (aref m i j))))
+                        (%tighten out))))
 
 (defun %square-size (m what)
   (%check-matrix m what)
   (destructuring-bind (r c) (array-dimensions m)
-    (unless (= r c) (error "~a needs a square matrix, got ~d by ~d" what r c))
-    r))
+                      (unless (= r c) (error "~a needs a square matrix, got ~d by ~d" what r c))
+                      r))
 
 (define-condition not-positive-definite (arithmetic-error) ()
   (:report "$CHOLESKY: the matrix is not positive definite")
@@ -881,14 +881,14 @@ it as a run of probability zero."))
               (declare (type %dim jo k) (type double-float s s2))
               (loop while (<= (+ k 2) j)
                     do (decf s (* (aref ls (+ io k)) (aref ls (+ jo k))))
-                       (decf s2 (* (aref ls (+ io k 1)) (aref ls (+ jo k 1))))
-                       (incf k 2))
+                    (decf s2 (* (aref ls (+ io k 1)) (aref ls (+ jo k 1))))
+                    (incf k 2))
               (when (< k j) (decf s (* (aref ls (+ io k)) (aref ls (+ jo k)))))
               (incf s s2)
               (if (= i j)
                   (progn (unless (> s 0d0) (error 'not-positive-definite))
                          (setf (aref ls (+ io i)) (sqrt s)))
-                  (setf (aref ls (+ io j)) (/ s (aref ls (+ jo j))))))))))
+                (setf (aref ls (+ io j)) (/ s (aref ls (+ jo j))))))))))
     l))
 
 (defun %cholesky-plain (m)
@@ -907,7 +907,7 @@ M (only the lower triangle is read).  Signals NOT-POSITIVE-DEFINITE if M is not 
                 (unless (plusp (realpart (%val s)))
                   (error 'not-positive-definite))
                 (setf (aref l i i) ($sqrt s)))
-              (setf (aref l i j) (%div2 s (aref l j j)))))))
+            (setf (aref l i j) (%div2 s (aref l j j)))))))
     (%tighten l)))
 
 (defun %solve-lower-plain (l b)
@@ -1062,10 +1062,10 @@ when an argument array holds nodes."
            (vb (if b-arr nil (float (%val b) 1d0))))
       (dotimes (i n)
         (multiple-value-bind (v pa pb)
-            (funcall rule (or va (float (%val (row-major-aref a i)) 1d0))
-                          (or vb (float (%val (row-major-aref b i)) 1d0)))
-          (setf (aref da i) pa (aref db i) pb
-                (row-major-aref out i) (%make-node v nil 0d0 nil 0d0))))
+                             (funcall rule (or va (float (%val (row-major-aref a i)) 1d0))
+                                      (or vb (float (%val (row-major-aref b i)) 1d0)))
+                             (setf (aref da i) pa (aref db i) pb
+                                   (row-major-aref out i) (%make-node v nil 0d0 nil 0d0))))
       (%on-tape
        (lambda ()
          (let ((sa 0d0) (sb 0d0))
@@ -1088,7 +1088,7 @@ when an argument array holds nodes."
          (d (make-array n :element-type 'double-float)))
     (dotimes (i n)
       (multiple-value-bind (v dv) (funcall rule-d (float (%val (row-major-aref a i)) 1d0))
-        (setf (aref d i) dv (row-major-aref out i) (%make-node v nil 0d0 nil 0d0))))
+                           (setf (aref d i) dv (row-major-aref out i) (%make-node v nil 0d0 nil 0d0))))
     (%on-tape
      (lambda ()
        (dotimes (i n)
@@ -1124,22 +1124,22 @@ when an argument array holds nodes."
 
 (defun %vdot (a b)
   (multiple-value-bind (xa ca oa) (%operand a)
-    (declare (ignore ca))
-    (multiple-value-bind (xb cb ob) (%operand b)
-      (declare (ignore cb))
-      (unless (and xa xb (= (length xa) (length xb))) (error "$DOT needs two vectors of equal length"))
-      (let ((s 0d0))
-        (declare (type double-float s) (type (simple-array double-float (*)) xa xb))
-        (dotimes (i (length xa)) (incf s (* (aref xa i) (aref xb i))))
-        (let ((out (%make-node s nil 0d0 nil 0d0)))
-          (%on-tape (lambda ()
-                      (let ((g (node-adjoint out)))
-                        (unless (zerop g)
-                          (when (vnode-p oa)
-                            (let ((adj (vnode-adjoint oa))) (dotimes (i (length xb)) (incf (aref adj i) (* g (aref xb i))))))
-                          (when (vnode-p ob)
-                            (let ((adj (vnode-adjoint ob))) (dotimes (i (length xa)) (incf (aref adj i) (* g (aref xa i))))))))))
-          out)))))
+                       (declare (ignore ca))
+                       (multiple-value-bind (xb cb ob) (%operand b)
+                                            (declare (ignore cb))
+                                            (unless (and xa xb (= (length xa) (length xb))) (error "$DOT needs two vectors of equal length"))
+                                            (let ((s 0d0))
+                                              (declare (type double-float s) (type (simple-array double-float (*)) xa xb))
+                                              (dotimes (i (length xa)) (incf s (* (aref xa i) (aref xb i))))
+                                              (let ((out (%make-node s nil 0d0 nil 0d0)))
+                                                (%on-tape (lambda ()
+                                                            (let ((g (node-adjoint out)))
+                                                              (unless (zerop g)
+                                                                (when (vnode-p oa)
+                                                                  (let ((adj (vnode-adjoint oa))) (dotimes (i (length xb)) (incf (aref adj i) (* g (aref xb i))))))
+                                                                (when (vnode-p ob)
+                                                                  (let ((adj (vnode-adjoint ob))) (dotimes (i (length xa)) (incf (aref adj i) (* g (aref xa i))))))))))
+                                                out)))))
 
 (defun $dot (a b)
   "Inner product of two vectors of equal length."
@@ -1155,38 +1155,38 @@ when an argument array holds nodes."
                           (%add-adjoint (aref a i) (* g (aref vb i)))
                           (%add-adjoint (aref b i) (* g (aref va i))))))))
         out)
-      (%dot-plain a b)))
+    (%dot-plain a b)))
 
 (defun %vmatvec (m v)
   (multiple-value-bind (xm cm om dm) (%operand m)
-    (declare (ignore cm))
-    (multiple-value-bind (xv cv ov dv) (%operand v)
-      (declare (ignore cv))
-      (unless (and xm xv (= (length dm) 2) (= (length dv) 1) (= (second dm) (first dv)))
-        (error "$MATVEC needs a matrix and a vector with as many entries as the matrix has columns"))
-      (destructuring-bind (r c) dm
-        (declare (type fixnum r c) (type (simple-array double-float (*)) xm xv))
-        (let ((y (make-array r :element-type 'double-float)))
-          (dotimes (i r)
-            (let ((s 0d0) (row (* i c)))
-              (declare (type double-float s) (type fixnum row))
-              (dotimes (j c) (incf s (* (aref xm (+ row j)) (aref xv j))))
-              (setf (aref y i) s)))
-          (let ((out (%new-vnode y (list r))))
-            (%on-tape
-             (lambda ()
-               (let ((g (vnode-adjoint out)))
-                 (when (vnode-p om)
-                   (let ((adj (vnode-adjoint om)))
-                     (dotimes (i r)
-                       (let ((gi (aref g i)) (row (* i c)))
-                         (unless (zerop gi) (dotimes (j c) (incf (aref adj (+ row j)) (* gi (aref xv j)))))))))
-                 (when (vnode-p ov)
-                   (let ((adj (vnode-adjoint ov)))
-                     (dotimes (i r)
-                       (let ((gi (aref g i)) (row (* i c)))
-                         (unless (zerop gi) (dotimes (j c) (incf (aref adj j) (* gi (aref xm (+ row j)))))))))))))
-            out))))))
+                       (declare (ignore cm))
+                       (multiple-value-bind (xv cv ov dv) (%operand v)
+                                            (declare (ignore cv))
+                                            (unless (and xm xv (= (length dm) 2) (= (length dv) 1) (= (second dm) (first dv)))
+                                              (error "$MATVEC needs a matrix and a vector with as many entries as the matrix has columns"))
+                                            (destructuring-bind (r c) dm
+                                                                (declare (type fixnum r c) (type (simple-array double-float (*)) xm xv))
+                                                                (let ((y (make-array r :element-type 'double-float)))
+                                                                  (dotimes (i r)
+                                                                    (let ((s 0d0) (row (* i c)))
+                                                                      (declare (type double-float s) (type fixnum row))
+                                                                      (dotimes (j c) (incf s (* (aref xm (+ row j)) (aref xv j))))
+                                                                      (setf (aref y i) s)))
+                                                                  (let ((out (%new-vnode y (list r))))
+                                                                    (%on-tape
+                                                                     (lambda ()
+                                                                       (let ((g (vnode-adjoint out)))
+                                                                         (when (vnode-p om)
+                                                                           (let ((adj (vnode-adjoint om)))
+                                                                             (dotimes (i r)
+                                                                               (let ((gi (aref g i)) (row (* i c)))
+                                                                                 (unless (zerop gi) (dotimes (j c) (incf (aref adj (+ row j)) (* gi (aref xv j)))))))))
+                                                                         (when (vnode-p ov)
+                                                                           (let ((adj (vnode-adjoint ov)))
+                                                                             (dotimes (i r)
+                                                                               (let ((gi (aref g i)) (row (* i c)))
+                                                                                 (unless (zerop gi) (dotimes (j c) (incf (aref adj j) (* gi (aref xm (+ row j)))))))))))))
+                                                                    out))))))
 
 (defun $matvec (m v)
   "Matrix times vector."
@@ -1196,15 +1196,15 @@ when an argument array holds nodes."
              (vm (%real-array m)) (vv (%real-array v))
              (y (%matvec-plain vm vv)) (out (%leaf-array y)))
         (destructuring-bind (r c) (array-dimensions vm)
-          (%on-tape (lambda ()
-                      (dotimes (i r)
-                        (let ((g (node-adjoint (aref out i))))
-                          (unless (zerop g)
-                            (dotimes (j c)
-                              (%add-adjoint (aref m i j) (* g (aref vv j)))
-                              (%add-adjoint (aref v j) (* g (aref vm i j))))))))))
+                            (%on-tape (lambda ()
+                                        (dotimes (i r)
+                                          (let ((g (node-adjoint (aref out i))))
+                                            (unless (zerop g)
+                                              (dotimes (j c)
+                                                (%add-adjoint (aref m i j) (* g (aref vv j)))
+                                                (%add-adjoint (aref v j) (* g (aref vm i j))))))))))
         out)
-      (%matvec-plain m v)))
+    (%matvec-plain m v)))
 
 (defun %mm-nn (a b y r k c)
   "Y (R by C) += A (R by K) B (K by C), all row-major."
@@ -1241,8 +1241,8 @@ when an argument array holds nodes."
           (declare (type %dim bo j) (type double-float s0 s1))
           (loop while (<= (+ j 2) c)
                 do (incf s0 (* (aref g (+ go j)) (aref b (+ bo j))))
-                   (incf s1 (* (aref g (+ go j 1)) (aref b (+ bo j 1))))
-                   (incf j 2))
+                (incf s1 (* (aref g (+ go j 1)) (aref b (+ bo j 1))))
+                (incf j 2))
           (when (< j c) (incf s0 (* (aref g (+ go j)) (aref b (+ bo j)))))
           (incf (aref adj (+ (* i k) l)) (+ s0 s1)))))))
 
@@ -1260,22 +1260,22 @@ when an argument array holds nodes."
 
 (defun %vmatmul (a b)
   (multiple-value-bind (xa ca oa da) (%operand a)
-    (declare (ignore ca))
-    (multiple-value-bind (xb cb ob db) (%operand b)
-      (declare (ignore cb))
-      (unless (and xa xb (= (length da) 2) (= (length db) 2) (= (second da) (first db)))
-        (error "$MATMUL needs two matrices with matching inner dimension"))
-      (destructuring-bind (r k) da
-        (let* ((c (second db))
-               (y (make-array (* r c) :element-type 'double-float :initial-element 0d0)))
-          (%mm-nn xa xb y r k c)
-          (let ((out (%new-vnode y (list r c))))
-            (%on-tape
-             (lambda ()
-               (let ((g (vnode-adjoint out)))
-                 (when (vnode-p oa) (%mm-nt g xb (vnode-adjoint oa) r k c))
-                 (when (vnode-p ob) (%mm-tn xa g (vnode-adjoint ob) r k c)))))
-            out))))))
+                       (declare (ignore ca))
+                       (multiple-value-bind (xb cb ob db) (%operand b)
+                                            (declare (ignore cb))
+                                            (unless (and xa xb (= (length da) 2) (= (length db) 2) (= (second da) (first db)))
+                                              (error "$MATMUL needs two matrices with matching inner dimension"))
+                                            (destructuring-bind (r k) da
+                                                                (let* ((c (second db))
+                                                                       (y (make-array (* r c) :element-type 'double-float :initial-element 0d0)))
+                                                                  (%mm-nn xa xb y r k c)
+                                                                  (let ((out (%new-vnode y (list r c))))
+                                                                    (%on-tape
+                                                                     (lambda ()
+                                                                       (let ((g (vnode-adjoint out)))
+                                                                         (when (vnode-p oa) (%mm-nt g xb (vnode-adjoint oa) r k c))
+                                                                         (when (vnode-p ob) (%mm-tn xa g (vnode-adjoint ob) r k c)))))
+                                                                    out))))))
 
 (defun $matmul (a b)
   "Matrix product of two matrices."
@@ -1284,17 +1284,17 @@ when an argument array holds nodes."
       (let* ((va (%real-array a)) (vb (%real-array b))
              (out (%leaf-array (%matmul-plain va vb))))
         (destructuring-bind (r k) (array-dimensions va)
-          (let ((c (array-dimension vb 1)))
-            (%on-tape (lambda ()
-                        (dotimes (i r)
-                          (dotimes (j c)
-                            (let ((g (node-adjoint (aref out i j))))
-                              (unless (zerop g)
-                                (dotimes (l k)
-                                  (%add-adjoint (aref a i l) (* g (aref vb l j)))
-                                  (%add-adjoint (aref b l j) (* g (aref va i l))))))))))))
+                            (let ((c (array-dimension vb 1)))
+                              (%on-tape (lambda ()
+                                          (dotimes (i r)
+                                            (dotimes (j c)
+                                              (let ((g (node-adjoint (aref out i j))))
+                                                (unless (zerop g)
+                                                  (dotimes (l k)
+                                                    (%add-adjoint (aref a i l) (* g (aref vb l j)))
+                                                    (%add-adjoint (aref b l j) (* g (aref va i l))))))))))))
         out)
-      (%matmul-plain a b)))
+    (%matmul-plain a b)))
 
 (defun $solve-lower (l b)
   "The vector x with L x = B, for a lower-triangular matrix L (forward substitution)."
@@ -1309,7 +1309,7 @@ when an argument array holds nodes."
                         (dotimes (j (1+ i))
                           (%add-adjoint (aref l i j) (- (* (aref gb i) (aref x j)))))))))
         out)
-      (%solve-lower-plain l b)))
+    (%solve-lower-plain l b)))
 
 (defun $solve-lower-t (l b)
   "The vector x with L' x = B, for a lower-triangular matrix L (back substitution).
@@ -1325,7 +1325,7 @@ With $SOLVE-LOWER it solves (L L') x = b."
                         (dotimes (j (1+ i))
                           (%add-adjoint (aref l i j) (- (* (aref gb j) (aref x i)))))))))
         out)
-      (%solve-lower-t-plain l b)))
+    (%solve-lower-t-plain l b)))
 
 (defun $cholesky (m)
   "The lower-triangular L with L L' = M, for a symmetric positive-definite matrix
@@ -1346,7 +1346,7 @@ positive definite."
                  (dotimes (j i)
                    (%add-adjoint (aref m i j) (+ (aref s i j) (aref s j i)))))))))
         out)
-      (%cholesky-plain m)))
+    (%cholesky-plain m)))
 
 ;;; ------------------------------------------------------------------
 ;;; A larger toolkit of vector and matrix operations, written with the $
@@ -1412,7 +1412,7 @@ operations).  The result is a vector or matrix."
   "The largest real part among the elements of the vector (or vnode) V."
   (if (vnode-p v)
       (reduce #'max (vnode-value v))
-      (loop for x across v maximize (realpart (%val x)))))
+    (loop for x across v maximize (realpart (%val x)))))
 
 (defun $logsumexp (v)
   "log of the sum of exp of the elements of V, computed without overflow."
@@ -1460,7 +1460,7 @@ $SOLVE-SPD for a symmetric positive-definite A."
                    (setf (aref x i c) (%div2 s (aref w i i))))))
       (if vector-p
           (%tighten (let ((v (make-array n))) (dotimes (i n v) (setf (aref v i) (aref x i 0)))))
-          (%tighten x)))))
+        (%tighten x)))))
 
 (defun $inverse (a)
   "The inverse of a square matrix."
@@ -1473,7 +1473,7 @@ $SOLVE-SPD for a symmetric positive-definite A."
         (dotimes (j m (%tighten out))
           (let ((x ($solve-lower-t l ($solve-lower l ($col b j)))))
             (dotimes (i n) (setf (aref out i j) (aref x i))))))
-      ($solve-lower-t l ($solve-lower l b))))
+    ($solve-lower-t l ($solve-lower l b))))
 
 (defun $solve-spd (a b)
   "The solution of A X = B for a symmetric positive-definite A, by its Cholesky factor."
@@ -1517,17 +1517,17 @@ $SOLVE-SPD for a symmetric positive-definite A."
   (let* ((x (%vnode-of m)) (dims (vnode-dims x)))
     (unless (= (length dims) 2) (error "$TRANSPOSE needs a matrix"))
     (destructuring-bind (r c) dims
-      (declare (type %dim r c))
-      (let* ((xv (vnode-value x)) (y (make-array (* r c) :element-type 'double-float))
-             (out (%new-vnode y (list c r))))
-        (declare (type %dvec xv y) (optimize (speed 3) (safety 0)))
-        (dotimes (i r) (dotimes (j c) (setf (aref y (+ (* j r) i)) (aref xv (+ (* i c) j)))))
-        (%on-tape
-         (lambda ()
-           (let ((g (vnode-adjoint out)) (adj (vnode-adjoint x)))
-             (declare (type %dvec g adj) (optimize (speed 3) (safety 0)))
-             (dotimes (i r) (dotimes (j c) (incf (aref adj (+ (* i c) j)) (aref g (+ (* j r) i))))))))
-        out))))
+                        (declare (type %dim r c))
+                        (let* ((xv (vnode-value x)) (y (make-array (* r c) :element-type 'double-float))
+                               (out (%new-vnode y (list c r))))
+                          (declare (type %dvec xv y) (optimize (speed 3) (safety 0)))
+                          (dotimes (i r) (dotimes (j c) (setf (aref y (+ (* j r) i)) (aref xv (+ (* i c) j)))))
+                          (%on-tape
+                           (lambda ()
+                             (let ((g (vnode-adjoint out)) (adj (vnode-adjoint x)))
+                               (declare (type %dvec g adj) (optimize (speed 3) (safety 0)))
+                               (dotimes (i r) (dotimes (j c) (incf (aref adj (+ (* i c) j)) (aref g (+ (* j r) i))))))))
+                          out))))
 
 (defun %vrow (m i)
   (let* ((x (%vnode-of m)) (c (second (vnode-dims x))))
@@ -1563,26 +1563,26 @@ $SOLVE-SPD for a symmetric positive-definite A."
 
 (defun %vouter (a b)
   (multiple-value-bind (xa ca oa) (%operand a)
-    (declare (ignore ca))
-    (multiple-value-bind (xb cb ob) (%operand b)
-      (declare (ignore cb))
-      (let* ((n (length xa)) (m (length xb))
-             (y (make-array (* n m) :element-type 'double-float)))
-        (declare (type (simple-array double-float (*)) xa xb))
-        (dotimes (i n) (dotimes (j m) (setf (aref y (+ (* i m) j)) (* (aref xa i) (aref xb j)))))
-        (let ((r (%new-vnode y (list n m))))
-          (%on-tape
-           (lambda ()
-             (let ((g (vnode-adjoint r)))
-               (when (vnode-p oa)
-                 (dotimes (i n)
-                   (let ((s 0d0)) (dotimes (j m) (incf s (* (aref g (+ (* i m) j)) (aref xb j))))
-                     (incf (aref (vnode-adjoint oa) i) s))))
-               (when (vnode-p ob)
-                 (dotimes (j m)
-                   (let ((s 0d0)) (dotimes (i n) (incf s (* (aref g (+ (* i m) j)) (aref xa i))))
-                     (incf (aref (vnode-adjoint ob) j) s)))))))
-          r)))))
+                       (declare (ignore ca))
+                       (multiple-value-bind (xb cb ob) (%operand b)
+                                            (declare (ignore cb))
+                                            (let* ((n (length xa)) (m (length xb))
+                                                   (y (make-array (* n m) :element-type 'double-float)))
+                                              (declare (type (simple-array double-float (*)) xa xb))
+                                              (dotimes (i n) (dotimes (j m) (setf (aref y (+ (* i m) j)) (* (aref xa i) (aref xb j)))))
+                                              (let ((r (%new-vnode y (list n m))))
+                                                (%on-tape
+                                                 (lambda ()
+                                                   (let ((g (vnode-adjoint r)))
+                                                     (when (vnode-p oa)
+                                                       (dotimes (i n)
+                                                         (let ((s 0d0)) (dotimes (j m) (incf s (* (aref g (+ (* i m) j)) (aref xb j))))
+                                                              (incf (aref (vnode-adjoint oa) i) s))))
+                                                     (when (vnode-p ob)
+                                                       (dotimes (j m)
+                                                         (let ((s 0d0)) (dotimes (i n) (incf s (* (aref g (+ (* i m) j)) (aref xa i))))
+                                                              (incf (aref (vnode-adjoint ob) j) s)))))))
+                                                r)))))
 
 (defun %vlogdet (l)
   (let* ((x (%vnode-of l)) (n (first (vnode-dims x))) (s 0d0))
@@ -1598,44 +1598,44 @@ $SOLVE-SPD for a symmetric positive-definite A."
 (defun %vsolve-lower (l b transposed)
   "L x = B (or L' x = B when TRANSPOSED) with L lower triangular, as vnodes."
   (multiple-value-bind (xl cl ol dl) (%operand l)
-    (declare (ignore cl))
-    (multiple-value-bind (xb cb ob) (%operand (if (listp b) (coerce b 'simple-vector) b))
-      (declare (ignore cb))
-      (let* ((n (first dl)) (vl (%mat-from-flat xl dl))
-             (x (if transposed (%solve-lower-t-plain vl xb) (%solve-lower-plain vl xb)))
-             (r (%new-vnode (%storage x) (list n))))
-        (%on-tape
-         (lambda ()
-           (let* ((g (vnode-adjoint r)) (xv (vnode-value r))
-                  (gb (if transposed (%solve-lower-plain vl g) (%solve-lower-t-plain vl g))))
-             (when (vnode-p ob)
-               (dotimes (i n) (incf (aref (vnode-adjoint ob) i) (aref gb i))))
-             (when (vnode-p ol)
-               (let ((adj (vnode-adjoint ol)))
-                 (dotimes (i n)
-                   (dotimes (j (1+ i))
-                     (decf (aref adj (+ (* i n) j))
-                           (if transposed (* (aref gb j) (aref xv i)) (* (aref gb i) (aref xv j)))))))))))
-        r))))
+                       (declare (ignore cl))
+                       (multiple-value-bind (xb cb ob) (%operand (if (listp b) (coerce b 'simple-vector) b))
+                                            (declare (ignore cb))
+                                            (let* ((n (first dl)) (vl (%mat-from-flat xl dl))
+                                                   (x (if transposed (%solve-lower-t-plain vl xb) (%solve-lower-plain vl xb)))
+                                                   (r (%new-vnode (%storage x) (list n))))
+                                              (%on-tape
+                                               (lambda ()
+                                                 (let* ((g (vnode-adjoint r)) (xv (vnode-value r))
+                                                        (gb (if transposed (%solve-lower-plain vl g) (%solve-lower-t-plain vl g))))
+                                                   (when (vnode-p ob)
+                                                     (dotimes (i n) (incf (aref (vnode-adjoint ob) i) (aref gb i))))
+                                                   (when (vnode-p ol)
+                                                     (let ((adj (vnode-adjoint ol)))
+                                                       (dotimes (i n)
+                                                         (dotimes (j (1+ i))
+                                                           (decf (aref adj (+ (* i n) j))
+                                                                 (if transposed (* (aref gb j) (aref xv i)) (* (aref gb i) (aref xv j)))))))))))
+                                              r))))
 
 (defun %vcholesky (m)
   (multiple-value-bind (xm cm om dm) (%operand m)
-    (declare (ignore cm))
-    (let* ((n (first dm)) (l (%cholesky-plain (%mat-from-flat xm dm)))
-           (y (make-array (* n n) :element-type 'double-float :initial-element 0d0)))
-      (dotimes (i n) (dotimes (j (1+ i)) (setf (aref y (+ (* i n) j)) (aref l i j))))
-      (let ((r (%new-vnode y (list n n))))
-        (%on-tape
-         (lambda ()
-           (let ((lbar (make-array (list n n) :element-type 'double-float :initial-element 0d0))
-                 (g (vnode-adjoint r)))
-             (dotimes (i n) (dotimes (j (1+ i)) (setf (aref lbar i j) (aref g (+ (* i n) j)))))
-             (let ((s (%cholesky-adjoint l lbar)) (adj (vnode-adjoint om)))
-               (dotimes (i n)
-                 (incf (aref adj (+ (* i n) i)) (aref s i i))
-                 (dotimes (j i)
-                   (incf (aref adj (+ (* i n) j)) (+ (aref s i j) (aref s j i)))))))))
-        r))))
+                       (declare (ignore cm))
+                       (let* ((n (first dm)) (l (%cholesky-plain (%mat-from-flat xm dm)))
+                              (y (make-array (* n n) :element-type 'double-float :initial-element 0d0)))
+                         (dotimes (i n) (dotimes (j (1+ i)) (setf (aref y (+ (* i n) j)) (aref l i j))))
+                         (let ((r (%new-vnode y (list n n))))
+                           (%on-tape
+                            (lambda ()
+                              (let ((lbar (make-array (list n n) :element-type 'double-float :initial-element 0d0))
+                                    (g (vnode-adjoint r)))
+                                (dotimes (i n) (dotimes (j (1+ i)) (setf (aref lbar i j) (aref g (+ (* i n) j)))))
+                                (let ((s (%cholesky-adjoint l lbar)) (adj (vnode-adjoint om)))
+                                  (dotimes (i n)
+                                    (incf (aref adj (+ (* i n) i)) (aref s i i))
+                                    (dotimes (j i)
+                                      (incf (aref adj (+ (* i n) j)) (+ (aref s i j) (aref s j i)))))))))
+                           r))))
 
 ;;; $CONCAT, $SOLVE and $MAP.  $CONCAT and $SOLVE have vector rules; $MAP, whose
 ;;; function is arbitrary code, runs it on ordinary nodes (the vnode argument is
@@ -1692,55 +1692,55 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
                        (loop for k of-type fixnum from (1+ i) below n
                              do (decf sum (* (aref lu (+ (* i n) k)) (aref x (+ (* k m) c)))))
                        (setf (aref x (+ (* i m) c)) (/ sum (aref lu (+ (* i n) i)))))))
-          (let ((w (make-array n :element-type 'double-float)))
-            (declare (type (simple-array double-float (*)) w))
-            ;; U' w = b
-            (dotimes (i n)
-              (let ((sum (aref b (+ (* i m) c))))
-                (declare (type double-float sum))
-                (dotimes (k i) (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
-                (setf (aref w i) (/ sum (aref lu (+ (* i n) i))))))
-            ;; L' v = w
-            (loop for i of-type fixnum from (1- n) downto 0
-                  do (let ((sum (aref w i)))
-                       (declare (type double-float sum))
-                       (loop for k of-type fixnum from (1+ i) below n
-                             do (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
-                       (setf (aref w i) sum)))
-            ;; x = P' v
-            (dotimes (i n) (setf (aref x (+ (* (aref perm i) m) c)) (aref w i))))))
+        (let ((w (make-array n :element-type 'double-float)))
+          (declare (type (simple-array double-float (*)) w))
+          ;; U' w = b
+          (dotimes (i n)
+            (let ((sum (aref b (+ (* i m) c))))
+              (declare (type double-float sum))
+              (dotimes (k i) (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
+              (setf (aref w i) (/ sum (aref lu (+ (* i n) i))))))
+          ;; L' v = w
+          (loop for i of-type fixnum from (1- n) downto 0
+                do (let ((sum (aref w i)))
+                     (declare (type double-float sum))
+                     (loop for k of-type fixnum from (1+ i) below n
+                           do (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
+                     (setf (aref w i) sum)))
+          ;; x = P' v
+          (dotimes (i n) (setf (aref x (+ (* (aref perm i) m) c)) (aref w i))))))
     x))
 
 (defun %vsolve (a b)
   (multiple-value-bind (xa ca oa da) (%operand a)
-    (declare (ignore ca))
-    (multiple-value-bind (xb cb ob db) (%operand b)
-      (declare (ignore cb))
-      (unless (and xa xb (= (length da) 2) (= (first da) (second da))
-                   (member (length db) '(1 2)) (= (first db) (first da)))
-        (error "$SOLVE needs a square matrix and a vector or matrix with as many rows"))
-      (let* ((n (first da)) (m (if (= (length db) 2) (second db) 1)))
-        (declare (type fixnum n m))
-        (multiple-value-bind (lu perm) (%lu-factor xa n)
-          (let* ((x (%lu-solve lu perm n xb m nil))
-                 (out (%new-vnode x (copy-list db))))
-            (%on-tape
-             (lambda ()
-               (let* ((gx (vnode-adjoint out))
-                      (gb (%lu-solve lu perm n gx m t)))
-                 (declare (type (simple-array double-float (*)) gx gb x))
-                 (when (vnode-p ob)
-                   (let ((adj (vnode-adjoint ob)))
-                     (dotimes (i (* n m)) (incf (aref adj i) (aref gb i)))))
-                 (when (vnode-p oa)
-                   (let ((adj (vnode-adjoint oa)))
-                     (dotimes (i n)
-                       (dotimes (j n)
-                         (let ((sum 0d0))
-                           (declare (type double-float sum))
-                           (dotimes (c m) (incf sum (* (aref gb (+ (* i m) c)) (aref x (+ (* j m) c)))))
-                           (decf (aref adj (+ (* i n) j)) sum)))))))))
-            out))))))
+                       (declare (ignore ca))
+                       (multiple-value-bind (xb cb ob db) (%operand b)
+                                            (declare (ignore cb))
+                                            (unless (and xa xb (= (length da) 2) (= (first da) (second da))
+                                                         (member (length db) '(1 2)) (= (first db) (first da)))
+                                              (error "$SOLVE needs a square matrix and a vector or matrix with as many rows"))
+                                            (let* ((n (first da)) (m (if (= (length db) 2) (second db) 1)))
+                                              (declare (type fixnum n m))
+                                              (multiple-value-bind (lu perm) (%lu-factor xa n)
+                                                                   (let* ((x (%lu-solve lu perm n xb m nil))
+                                                                          (out (%new-vnode x (copy-list db))))
+                                                                     (%on-tape
+                                                                      (lambda ()
+                                                                        (let* ((gx (vnode-adjoint out))
+                                                                               (gb (%lu-solve lu perm n gx m t)))
+                                                                          (declare (type (simple-array double-float (*)) gx gb x))
+                                                                          (when (vnode-p ob)
+                                                                            (let ((adj (vnode-adjoint ob)))
+                                                                              (dotimes (i (* n m)) (incf (aref adj i) (aref gb i)))))
+                                                                          (when (vnode-p oa)
+                                                                            (let ((adj (vnode-adjoint oa)))
+                                                                              (dotimes (i n)
+                                                                                (dotimes (j n)
+                                                                                  (let ((sum 0d0))
+                                                                                    (declare (type double-float sum))
+                                                                                    (dotimes (c m) (incf sum (* (aref gb (+ (* i m) c)) (aref x (+ (* j m) c)))))
+                                                                                    (decf (aref adj (+ (* i n) j)) sum)))))))))
+                                                                     out))))))
 
 (defun %concat-item-p (x)
   (or (node-p x) (vnode-p x)
@@ -1756,29 +1756,29 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
     (dolist (p parts)
       (if (eq (first p) :scalar)
           (progn (push (list total 1 nil (second p)) segments) (incf total))
-          (multiple-value-bind (data c owner dims) (%operand (second p))
-            (declare (ignore c))
-            (unless (and data (= (length dims) 1)) (error "$CONCAT: expected vectors, got ~s" (second p)))
-            (push (list total (first dims) owner data) segments)
-            (incf total (first dims)))))
+        (multiple-value-bind (data c owner dims) (%operand (second p))
+                             (declare (ignore c))
+                             (unless (and data (= (length dims) 1)) (error "$CONCAT: expected vectors, got ~s" (second p)))
+                             (push (list total (first dims) owner data) segments)
+                             (incf total (first dims)))))
     (setf segments (nreverse segments))
     (let ((y (make-array total :element-type 'double-float)))
       (dolist (sg segments)
         (destructuring-bind (start len owner data) sg
-          (declare (ignore owner))
-          (if (typep data '(simple-array double-float (*)))
-              (dotimes (i len) (setf (aref y (+ start i)) (aref data i)))
-              (setf (aref y start) (%dv data)))))
+                            (declare (ignore owner))
+                            (if (typep data '(simple-array double-float (*)))
+                                (dotimes (i len) (setf (aref y (+ start i)) (aref data i)))
+                              (setf (aref y start) (%dv data)))))
       (let ((out (%new-vnode y (list total))))
         (%on-tape
          (lambda ()
            (let ((g (vnode-adjoint out)))
              (dolist (sg segments)
                (destructuring-bind (start len owner data) sg
-                 (cond ((vnode-p owner)
-                        (let ((adj (vnode-adjoint owner)))
-                          (dotimes (i len) (incf (aref adj i) (aref g (+ start i))))))
-                       ((and (null owner) (node-p data)) (%add-adjoint data (aref g start)))))))))
+                                   (cond ((vnode-p owner)
+                                          (let ((adj (vnode-adjoint owner)))
+                                            (dotimes (i len) (incf (aref adj i) (aref g (+ start i))))))
+                                         ((and (null owner) (node-p data)) (%add-adjoint data (aref g start)))))))))
         out))))
 
 (let ((concat (fdefinition '$concat)) (solve (fdefinition '$solve)) (map-fn (fdefinition '$map)))
@@ -1798,14 +1798,14 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
                    (or (vnode-p a) (and (arrayp a) (= (array-rank a) 2)))
                    (or (vnode-p b) (and (arrayp b) (<= 1 (array-rank b) 2))))
               (%vsolve a b)
-              (funcall solve (if (vnode-p a) (%scalarize a) a) (if (vnode-p b) (%scalarize b) b)))))
+            (funcall solve (if (vnode-p a) (%scalarize a) a) (if (vnode-p b) (%scalarize b) b)))))
   (setf (fdefinition '$map)
         (lambda (f x)
           (cond ((vnode-p x)
                  (if (member f (mapcar #'fdefinition '($exp $log $sqrt $sin $cos $tan $tanh $abs $log1p
-                                                        $sigmoid $log-gamma)))
+                                                            $sigmoid $log-gamma)))
                      (funcall f x)
-                     (%gather (funcall map-fn f (%scalarize x)))))
+                   (%gather (funcall map-fn f (%scalarize x)))))
                 (t (funcall map-fn f x))))))
 
 ;;; ------------------------------------------------------------------
@@ -1817,10 +1817,10 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
   (dolist (n *tape*)
     (if (functionp n)
         (funcall n)
-        (let ((g (node-adjoint n)))
-          (unless (zerop g)
-            (let ((a (node-a n))) (when a (incf (node-adjoint a) (* g (node-da n)))))
-            (let ((b (node-b n))) (when b (incf (node-adjoint b) (* g (node-db n))))))))))
+      (let ((g (node-adjoint n)))
+        (unless (zerop g)
+          (let ((a (node-a n))) (when a (incf (node-adjoint a) (* g (node-da n)))))
+          (let ((b (node-b n))) (when b (incf (node-adjoint b) (* g (node-db n))))))))))
 
 (defun vad-gradient (f q)
   "Like AD-GRADIENT, but array operations on nodes make vector nodes (see
@@ -1859,15 +1859,15 @@ is a node.  Returns the gradient as a vector, or NIL if F returns NIL."
   (:documentation "Finite support as a list of (value . probability), each
 probability positive.  Only distributions that can be enumerated define it.")
   (:method ((d distribution))
-    (error "~a has no finite support; use :IMPORTANCE or :LMH."
-           (class-name (class-of d)))))
+           (error "~a has no finite support; use :IMPORTANCE or :LMH."
+                  (class-name (class-of d)))))
 
 (defgeneric density (dist x)
   (:documentation "Density/mass of X: exact for finite distributions built from
 rationals, otherwise exp of LOG-PDF.")
   (:method ((d distribution) x)
-    (let ((lp (log-pdf d x)))
-      (if lp (exp lp) 0))))
+           (let ((lp (log-pdf d x)))
+             (if lp (exp lp) 0))))
 
 (defgeneric propose (dist old scale)
   (:documentation "Local move for :LMH.  Returns (values new-value t) for a new
@@ -1878,8 +1878,8 @@ correction log q(old|new) - log q(new|old), added to the log acceptance ratio
 (kernels on a transformed scale use it for the Jacobian).  SCALE is a step
 multiplier that :LMH adapts during burn-in.")
   (:method ((d distribution) old scale)
-    (declare (ignore old scale))
-    (values nil nil)))
+           (declare (ignore old scale))
+           (values nil nil)))
 
 ;; Normal (continuous)
 (defclass normal-dist (distribution)
@@ -2023,7 +2023,7 @@ multiplier that :LMH adapts during burn-in.")
   (when (or (%vector-arg-p shape) (%vector-arg-p rate))
     (return-from gamma (%broadcast-constructor #'gamma (list shape rate))))
   (make-instance 'gamma-dist :shape (require-positive "gamma shape" shape)
-                             :rate (require-positive "gamma rate" rate)))
+                 :rate (require-positive "gamma rate" rate)))
 
 (defmethod draw ((d gamma-dist))
   (/ (gamma-sample (shape d)) (rate d)))
@@ -2151,7 +2151,7 @@ multiplier that :LMH adapts during burn-in.")
   (when (or (%vector-arg-p nu) (%vector-arg-p mu) (%vector-arg-p sigma))
     (return-from student-t (%broadcast-constructor #'student-t (list nu mu sigma))))
   (make-instance 'student-t-dist :nu (require-positive "student-t nu" nu) :mu (dbl mu)
-                                 :sigma (require-positive "student-t sigma" sigma)))
+                 :sigma (require-positive "student-t sigma" sigma)))
 
 (defun cauchy (mu sigma)
   (student-t 1 mu sigma))
@@ -2189,7 +2189,7 @@ multiplier that :LMH adapts during burn-in.")
   (if (and (integerp k) (<= 0 k (trials d)))
       (* (binomial-coefficient (trials d) k)
          (expt (p d) k) (expt (- 1 (p d)) (- (trials d) k)))
-      0))
+    0))
 
 (defmethod log-pdf ((d binomial-dist) k)
   (when (and (integerp k) (<= 0 k (trials d)))
@@ -2281,7 +2281,7 @@ lower-triangular factor CHOL."
   (let ((mean (%to-vector mean)))
     (unless (and (or (arrayp chol) (vnode-p chol))
                  (equal (if (vnode-p chol) (vnode-dims chol) (array-dimensions chol))
-                                      (list (length mean) (length mean))))
+                        (list (length mean) (length mean))))
       (error "MVN: the Cholesky factor must be ~d by ~d" (length mean) (length mean)))
     (make-instance 'mvn-dist :mean mean :chol chol)))
 
@@ -2346,11 +2346,11 @@ own site; call it inside a query."
     (let ((base (iid-base d)) (n (iid-n d)))
       (if (typep base 'normal-dist)
           (return-from log-pdf
-            (when (= (%size x) n)
-              (let ((z ($/ ($- x (mu base)) (sigma base))))
-                ($- ($* -0.5d0 ($dot z z))
-                    (* n (+ (log (sigma base)) (* 0.5d0 (log (* 2d0 pi)))))))))
-          (setf x (%scalarize x)))))
+                       (when (= (%size x) n)
+                         (let ((z ($/ ($- x (mu base)) (sigma base))))
+                           ($- ($* -0.5d0 ($dot z z))
+                               (* n (+ (log (sigma base)) (* 0.5d0 (log (* 2d0 pi)))))))))
+        (setf x (%scalarize x)))))
   (when (and (or (consp x) (and (vectorp x) (not (stringp x))))
              (= (length x) (iid-n d)))
     (let ((total 0))
@@ -2366,24 +2366,24 @@ own site; call it inside a query."
   (let* ((old (if (listp old) (coerce old 'simple-vector) old))
          (i (random (iid-n d))))
     (multiple-value-bind (v ok) (propose (iid-base d) (aref old i) scale)
-      (if ok
-          (let ((new (make-array (iid-n d))))
-            (dotimes (j (iid-n d)) (setf (aref new j) (aref old j)))
-            (setf (aref new i) v)
-            (values (%tighten new) t))
-          (values nil nil)))))
+                         (if ok
+                             (let ((new (make-array (iid-n d))))
+                               (dotimes (j (iid-n d)) (setf (aref new j) (aref old j)))
+                               (setf (aref new i) v)
+                               (values (%tighten new) t))
+                           (values nil nil)))))
 
 (defmethod support ((d iid-dist))
   (let ((s (support (iid-base d))))
     (labels ((rec (k)
-               (if (zerop k)
-                   (list (cons '() 1))
-                   (let ((rest (rec (1- k))))
-                     (loop for (v . p) in s
-                           nconc (loop for (vs . ps) in rest
-                                       collect (cons (cons v vs) (* p ps))))))))
-      (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
-              (rec (iid-n d))))))
+                  (if (zerop k)
+                      (list (cons '() 1))
+                    (let ((rest (rec (1- k))))
+                      (loop for (v . p) in s
+                            nconc (loop for (vs . ps) in rest
+                                        collect (cons (cons v vs) (* p ps))))))))
+            (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
+                    (rec (iid-n d))))))
 
 ;; Multinomial: the counts in N trials over categories with the given
 ;; probabilities.  A value is a vector of non-negative integers that sum to N.
@@ -2408,11 +2408,11 @@ non-negative weights, normalised)."
     (dotimes (i k)
       (if (= i (1- k))
           (setf (aref out i) remaining)
-          (let* ((q (if (<= mass 0d0) 0d0 (min 1d0 (max 0d0 (/ (aref p i) mass)))))
-                 (c (draw (binomial remaining q))))
-            (setf (aref out i) c)
-            (decf remaining c)
-            (decf mass (aref p i)))))
+        (let* ((q (if (<= mass 0d0) 0d0 (min 1d0 (max 0d0 (/ (aref p i) mass)))))
+               (c (draw (binomial remaining q))))
+          (setf (aref out i) c)
+          (decf remaining c)
+          (decf mass (aref p i)))))
     out))
 
 (defmethod log-pdf ((d multinomial-dist) x)
@@ -2433,13 +2433,13 @@ non-negative weights, normalised)."
 (defmethod support ((d multinomial-dist))
   (let ((k (length (multinomial-probs d))) (out '()))
     (labels ((rec (i remaining acc)
-               (if (= i (1- k))
-                   (let* ((v (coerce (reverse (cons remaining acc)) 'simple-vector))
-                          (lp (log-pdf d v)))
-                     (when lp (push (cons v (exp lp)) out)))
-                   (loop for c from 0 to remaining
-                         do (rec (1+ i) (- remaining c) (cons c acc))))))
-      (rec 0 (multinomial-n d) '()))
+                  (if (= i (1- k))
+                      (let* ((v (coerce (reverse (cons remaining acc)) 'simple-vector))
+                             (lp (log-pdf d v)))
+                        (when lp (push (cons v (exp lp)) out)))
+                    (loop for c from 0 to remaining
+                          do (rec (1+ i) (- remaining c) (cons c acc))))))
+            (rec 0 (multinomial-n d) '()))
     (nreverse out)))
 
 ;;; ------------------------------------------------------------------
@@ -2471,7 +2471,7 @@ vector of distributions), independently of the others."
       (when (%vector-arg-p a)
         (if (and n (/= n (length a)))
             (error "Parameter vectors of different lengths: ~d and ~d" n (length a))
-            (setf n (length a)))))
+          (setf n (length a)))))
     (independent (loop for i below n
                        collect (apply constructor
                                       (mapcar (lambda (a) (if (%vector-arg-p a) (aref a i) a))
@@ -2497,7 +2497,7 @@ vector of distributions), independently of the others."
     (flet ((param (a) (cond ((vnode-p a) a)
                             ((%vector-arg-p a) (if (%has-node-p a) a (%to-vector a)))
                             (t (dbl a)))))
-      (make-instance 'normal-vec-dist :mu (param mu) :sigma (param sigma)))))
+          (make-instance 'normal-vec-dist :mu (param mu) :sigma (param sigma)))))
 
 (defmethod independent-dists ((d normal-vec-dist))
   (or (slot-value d 'components)
@@ -2510,7 +2510,7 @@ vector of distributions), independently of the others."
               (dotimes (i n out)
                 (setf (svref out i)
                       (make-instance 'normal-dist :mu (if (arrayp mu) (aref mu i) mu)
-                                                  :sigma (if (arrayp sg) (aref sg i) sg))))))))
+                                     :sigma (if (arrayp sg) (aref sg i) sg))))))))
 
 (defun %values-of (x)
   "The values of X (a vnode, array, list, number or node) as a vector of
@@ -2554,10 +2554,10 @@ normals with parameters MU and SIGMA, each a double-float vector or a number."
                  (typep mu '(or double-float (simple-array double-float (*))))
                  (typep sigma '(or double-float (simple-array double-float (*)))))
             (%normal-vec-plain n x mu sigma)
-            (let ((z ($/ ($- x mu) sigma)))
-              ($- ($* -0.5d0 ($dot z z))
-                  (if (or (vnode-p sigma) (arrayp sigma)) ($sum ($log sigma)) ($* n ($log sigma)))
-                  (* 0.5d0 n (log (* 2d0 pi))))))))))
+          (let ((z ($/ ($- x mu) sigma)))
+            ($- ($* -0.5d0 ($dot z z))
+                (if (or (vnode-p sigma) (arrayp sigma)) ($sum ($log sigma)) ($* n ($log sigma)))
+                (* 0.5d0 n (log (* 2d0 pi))))))))))
 
 ;; ------------------------------------------------------------------
 ;; Vectorised families.  BETA, FLIP, BINOMIAL, POISSON and STUDENT-T, like
@@ -2591,11 +2591,11 @@ normals with parameters MU and SIGMA, each a double-float vector or a number."
           (when (and n (/= n k)) (error "Parameter vectors of different lengths: ~d and ~d" n k))
           (setf n k))))
     (make-instance class :ctor ctor :n n :raw args
-                         :params (mapcar (lambda (a)
-                                           (cond ((vnode-p a) a)
-                                                 ((%vector-arg-p a) (if (%has-node-p a) a (%to-vector a)))
-                                                 (t a)))
-                                         args))))
+                   :params (mapcar (lambda (a)
+                                     (cond ((vnode-p a) a)
+                                           ((%vector-arg-p a) (if (%has-node-p a) a (%to-vector a)))
+                                           (t a)))
+                                   args))))
 
 (defmethod independent-dists ((d vec-dist))
   (or (slot-value d 'components)
@@ -2624,19 +2624,19 @@ normals with parameters MU and SIGMA, each a double-float vector or a number."
   (setf (fdefinition 'beta)
         (lambda (a b) (if (or (%vec-arg-p a) (%vec-arg-p b))
                           (%make-vec-dist 'beta-vec-dist beta-1 a b)
-                          (funcall beta-1 a b))))
+                        (funcall beta-1 a b))))
   (setf (fdefinition 'flip)
         (lambda (p) (if (%vec-arg-p p) (%make-vec-dist 'flip-vec-dist flip-1 p) (funcall flip-1 p))))
   (setf (fdefinition 'binomial)
         (lambda (n p) (if (or (%vec-arg-p n) (%vec-arg-p p))
                           (%make-vec-dist 'binomial-vec-dist binomial-1 n p)
-                          (funcall binomial-1 n p))))
+                        (funcall binomial-1 n p))))
   (setf (fdefinition 'poisson)
         (lambda (lam) (if (%vec-arg-p lam) (%make-vec-dist 'poisson-vec-dist poisson-1 lam) (funcall poisson-1 lam))))
   (setf (fdefinition 'student-t)
         (lambda (nu mu sigma) (if (or (%vec-arg-p nu) (%vec-arg-p mu) (%vec-arg-p sigma))
                                   (%make-vec-dist 'student-t-vec-dist student-t-1 nu mu sigma)
-                                  (funcall student-t-1 nu mu sigma)))))
+                                (funcall student-t-1 nu mu sigma)))))
 
 (defun %vec-observed (d x)
   "X as a vector of the right length for the vec-dist D, or NIL."
@@ -2647,9 +2647,9 @@ normals with parameters MU and SIGMA, each a double-float vector or a number."
   (let ((x (%vec-observed d x)))
     (when (and x (every (lambda (v) (< 0d0 v 1d0)) (%vec-values x)))
       (destructuring-bind (a b) (vd-params d)
-        (let ((n (vd-n d)))
-          ($+ ($sum ($+ ($* ($- a 1d0) ($log x)) ($* ($- b 1d0) ($log ($- 1d0 x)))))
-              ($- ($%vec-sum-lgamma ($+ a b) n) ($%vec-sum-lgamma a n) ($%vec-sum-lgamma b n))))))))
+                          (let ((n (vd-n d)))
+                            ($+ ($sum ($+ ($* ($- a 1d0) ($log x)) ($* ($- b 1d0) ($log ($- 1d0 x)))))
+                                ($- ($%vec-sum-lgamma ($+ a b) n) ($%vec-sum-lgamma a n) ($%vec-sum-lgamma b n))))))))
 
 (defun $%vec-sum-lgamma (a n)
   (if (%vec-arg-p a) ($sum ($log-gamma a)) ($* n ($log-gamma a))))
@@ -2663,31 +2663,31 @@ are the same on every gradient evaluation, so the constant is worked out once.")
   (let ((c *binomial-const-cache*))
     (if (and c (eq (first c) ns-raw) (eq (second c) key))
         (cddr c)
-        (let ((const 0d0))
-          (dotimes (i n)
-            (let ((ni (if nv (aref nv i) (float ns 1d0))) (zi (aref z i)))
-              (unless (and (= zi (ffloor zi)) (<= 0d0 zi ni)) (return-from %binomial-const nil))
-              (incf const (log-choose (round ni) (round zi)))))
-          (setf *binomial-const-cache* (list* ns-raw key const))
-          const))))
+      (let ((const 0d0))
+        (dotimes (i n)
+          (let ((ni (if nv (aref nv i) (float ns 1d0))) (zi (aref z i)))
+            (unless (and (= zi (ffloor zi)) (<= 0d0 zi ni)) (return-from %binomial-const nil))
+            (incf const (log-choose (round ni) (round zi)))))
+        (setf *binomial-const-cache* (list* ns-raw key const))
+        const))))
 
 (defmethod log-pdf ((d binomial-vec-dist) x)
   (let ((x (%vec-observed d x)))
     (when x
       (destructuring-bind (ns p) (vd-params d)
-        (let* ((n (vd-n d)) (z (%vec-values x)) (ns-raw (first (vd-raw d)))
-               (nv (if (%vec-arg-p ns) (%vec-values ns) nil))
-               (const (%binomial-const ns ns-raw nv z n x)))
-          (unless const (return-from log-pdf nil))
-          (when (%vec-impossible-p z (if (%vec-arg-p p) (%vec-values p) (float (%val p) 1d0)) (or nv (float ns 1d0))) (return-from log-pdf nil))
-          (when (%vec-boundary-p p)
-            (return-from log-pdf
-              (+ const (loop for i below n
-                             for zi = (aref z i) for ni = (if nv (aref nv i) (float ns 1d0))
-                             for pi- = (if (%vec-arg-p p) (aref (%vec-values p) i) (float (%val p) 1d0))
-                             sum (+ (if (> zi 0d0) (* zi (log pi-)) 0d0) (if (< zi ni) (* (- ni zi) (log (- 1d0 pi-))) 0d0))))))
-          (let ((nz (if nv ($- nv z) ($- (float ns 1d0) z))))
-            ($+ const ($sum ($+ ($* z ($log p)) ($* nz ($log ($- 1d0 p))))))))))))
+                          (let* ((n (vd-n d)) (z (%vec-values x)) (ns-raw (first (vd-raw d)))
+                                 (nv (if (%vec-arg-p ns) (%vec-values ns) nil))
+                                 (const (%binomial-const ns ns-raw nv z n x)))
+                            (unless const (return-from log-pdf nil))
+                            (when (%vec-impossible-p z (if (%vec-arg-p p) (%vec-values p) (float (%val p) 1d0)) (or nv (float ns 1d0))) (return-from log-pdf nil))
+                            (when (%vec-boundary-p p)
+                              (return-from log-pdf
+                                           (+ const (loop for i below n
+                                                          for zi = (aref z i) for ni = (if nv (aref nv i) (float ns 1d0))
+                                                          for pi- = (if (%vec-arg-p p) (aref (%vec-values p) i) (float (%val p) 1d0))
+                                                          sum (+ (if (> zi 0d0) (* zi (log pi-)) 0d0) (if (< zi ni) (* (- ni zi) (log (- 1d0 pi-))) 0d0))))))
+                            (let ((nz (if nv ($- nv z) ($- (float ns 1d0) z))))
+                              ($+ const ($sum ($+ ($* z ($log p)) ($* nz ($log ($- 1d0 p))))))))))))
 
 (defun %vec-impossible-p (z p trials)
   "True if, for some i, the binomial/flip probability P[i] (a number or vector) is outside
@@ -2709,8 +2709,8 @@ are the same on every gradient evaluation, so the constant is worked out once.")
         (when (%vec-impossible-p z (%vec-values p) 1d0) (return-from log-pdf nil))
         (when (%vec-boundary-p p)       ; consistent data at p = 0 or 1: the terms with z = 0 and p = 0 vanish
           (return-from log-pdf
-            (loop for zi across z for pi- across (%vec-values p)
-                  sum (cond ((and (= zi 1d0) (> pi- 0d0)) (log pi-)) ((and (= zi 0d0) (< pi- 1d0)) (log (- 1d0 pi-))) (t 0d0)))))
+                       (loop for zi across z for pi- across (%vec-values p)
+                             sum (cond ((and (= zi 1d0) (> pi- 0d0)) (log pi-)) ((and (= zi 0d0) (< pi- 1d0)) (log (- 1d0 pi-))) (t 0d0)))))
         ($sum ($+ ($* z ($log p)) ($* ($- 1d0 z) ($log ($- 1d0 p)))))))))
 
 (defmethod log-pdf ((d poisson-vec-dist) x)
@@ -2726,14 +2726,14 @@ are the same on every gradient evaluation, so the constant is worked out once.")
   (let ((x (%vec-observed d x)))
     (when x
       (destructuring-bind (nu mu sigma) (vd-params d)
-        (let* ((n (vd-n d))
-               (z ($/ ($- x mu) sigma))
-               (core ($sum ($* ($/ ($+ nu 1d0) -2d0) ($log1p ($/ ($* z z) nu))))))
-          ($+ core
-              (%vec-term ($- ($log-gamma ($/ ($+ nu 1d0) 2d0)) ($log-gamma ($/ nu 2d0))
-                             ($* 0.5d0 ($log ($* nu pi))))
-                         n)
-              ($- (%vec-term ($log sigma) n))))))))
+                          (let* ((n (vd-n d))
+                                 (z ($/ ($- x mu) sigma))
+                                 (core ($sum ($* ($/ ($+ nu 1d0) -2d0) ($log1p ($/ ($* z z) nu))))))
+                            ($+ core
+                                (%vec-term ($- ($log-gamma ($/ ($+ nu 1d0) 2d0)) ($log-gamma ($/ nu 2d0))
+                                               ($* 0.5d0 ($log ($* nu pi))))
+                                           n)
+                                ($- (%vec-term ($log sigma) n))))))))
 
 (defun $gather (v idx)
   "The vector whose element k is element IDX[k] (0-based) of V."
@@ -2741,8 +2741,8 @@ are the same on every gradient evaluation, so the constant is worked out once.")
     (if (%vp1 v)
         (let ((x (%vnode-of v)))
           (%vindex x (list (length idx)) idx))
-        (let ((vv (%to-vector v)))
-          (%tighten (map 'simple-vector (lambda (i) (aref vv i)) idx))))))
+      (let ((vv (%to-vector v)))
+        (%tighten (map 'simple-vector (lambda (i) (aref vv i)) idx))))))
 
 (defmethod draw ((d independent-dist))
   (let* ((ds (independent-dists d)) (v (make-array (length ds))))
@@ -2763,24 +2763,24 @@ are the same on every gradient evaluation, so the constant is worked out once.")
 
 (defmethod support ((d independent-dist))
   (labels ((rec (ds)
-             (if (null ds)
-                 (list (cons '() 1))
-                 (let ((rest (rec (cdr ds))))
-                   (loop for (v . p) in (support (car ds))
-                         nconc (loop for (vs . ps) in rest
-                                     collect (cons (cons v vs) (* p ps))))))))
-    (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
-            (rec (coerce (independent-dists d) 'list)))))
+                (if (null ds)
+                    (list (cons '() 1))
+                  (let ((rest (rec (cdr ds))))
+                    (loop for (v . p) in (support (car ds))
+                          nconc (loop for (vs . ps) in rest
+                                      collect (cons (cons v vs) (* p ps))))))))
+          (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
+                  (rec (coerce (independent-dists d) 'list)))))
 
 (defmethod propose ((d independent-dist) old scale)
   ;; Move one uniformly chosen component with its own kernel.
   (let* ((ds (independent-dists d)) (old (coerce old 'simple-vector)) (i (random (length ds))))
     (multiple-value-bind (v ok) (propose (svref ds i) (aref old i) scale)
-      (if ok
-          (let ((new (copy-seq old)))
-            (setf (aref new i) v)
-            (values (%tighten new) t))
-          (values nil nil)))))
+                         (if ok
+                             (let ((new (copy-seq old)))
+                               (setf (aref new i) v)
+                               (values (%tighten new) t))
+                           (values nil nil)))))
 
 ;; LKJ distribution of correlation matrices, on their Cholesky factors.  A
 ;; value is the lower-triangular L with L L' = R, unit-length rows and positive
@@ -2918,7 +2918,7 @@ n by n positive-definite SCALE matrix; its mean is SCALE / (NU - n - 1)."
   (let* ((scale (%matrix-argument scale "INVERSE-WISHART")) (n (array-dimension scale 0)))
     (unless (and (%scalar-p nu) ($> nu (- n 1))) (error "INVERSE-WISHART needs nu > ~d, got ~a" (- n 1) nu))
     (make-instance 'inverse-wishart-dist :nu (dbl nu) :n n :chol ($cholesky scale)
-                                         :inverse-chol ($cholesky (%spd-inverse scale)))))
+                   :inverse-chol ($cholesky (%spd-inverse scale)))))
 
 (defmethod draw ((d inverse-wishart-dist))
   (let* ((b ($matmul (inverse-wishart-inverse-chol d) (%bartlett (wishart-nu d) (matrix-dist-size d))))
@@ -2968,24 +2968,24 @@ n by n positive-definite SCALE matrix; its mean is SCALE / (NU - n - 1)."
   "The number of unconstrained coordinates of a site with distribution DIST, or
 NIL if :HMC does not move it."
   (typecase dist
-    (mvn-dist (length (mvn-mean dist)))
-    (iid-dist (let ((b (hmc-dim (iid-base dist)))) (and b (* b (iid-n dist)))))
-    (beta-vec-dist (vd-n dist))
-    (independent-dist (let ((total 0))
-                        (loop for e across (independent-dists dist)
-                              do (let ((k (hmc-dim e)))
-                                   (if k (incf total k) (return-from hmc-dim nil))))
-                        total))
-    (dirichlet-dist (1- (length (alphas dist))))
-    (lkj-cholesky-dist (let ((n (lkj-n dist))) (/ (* n (- n 1)) 2)))
-    ((or wishart-dist inverse-wishart-dist)
-     (let ((n (matrix-dist-size dist))) (/ (* n (+ n 1)) 2)))
-    (t (and (hmc-kind dist) 1))))
+            (mvn-dist (length (mvn-mean dist)))
+            (iid-dist (let ((b (hmc-dim (iid-base dist)))) (and b (* b (iid-n dist)))))
+            (beta-vec-dist (vd-n dist))
+            (independent-dist (let ((total 0))
+                                (loop for e across (independent-dists dist)
+                                      do (let ((k (hmc-dim e)))
+                                           (if k (incf total k) (return-from hmc-dim nil))))
+                                total))
+            (dirichlet-dist (1- (length (alphas dist))))
+            (lkj-cholesky-dist (let ((n (lkj-n dist))) (/ (* n (- n 1)) 2)))
+            ((or wishart-dist inverse-wishart-dist)
+             (let ((n (matrix-dist-size dist))) (/ (* n (+ n 1)) 2)))
+            (t (and (hmc-kind dist) 1))))
 
 (defun %softplus (x)
   (if ($> x 0)
       ($+ x ($log1p ($exp ($- x))))
-      ($log1p ($exp x))))
+    ($log1p ($exp x))))
 
 (defun %from-u1 (kind u)
   "Constrained value and log-Jacobian for the scalar U."
@@ -3064,7 +3064,7 @@ NIL if :HMC does not move it."
           (if (= i j)
               (setf (aref l i i) ($exp y)
                     lj ($+ lj ($* (+ (- n i) 1) y)))
-              (setf (aref l i j) y)))))
+            (setf (aref l i j) y)))))
     (values ($matmul l ($transpose l)) lj)))
 
 (defun %vtransform (kind v)
@@ -3082,68 +3082,68 @@ unconstrained coordinates, all with the same KIND (see HMC-KIND)."
   "The value of a site with distribution DIST whose unconstrained coordinates
 are U[START ...], and the log-Jacobian of the map: (values value log-jacobian)."
   (typecase dist
-    (mvn-dist (let* ((k (length (mvn-mean dist))) (v (make-array k)))
-                (when (and *vector-nodes* (simple-vector-p u))
-                  (return-from hmc-from-u (values (%gather-range u start k) 0d0)))
-                (dotimes (i k) (setf (aref v i) (aref u (+ start i))))
-                (values (%tighten v) 0d0)))
-    (iid-dist (let* ((n (iid-n dist)) (b (hmc-dim (iid-base dist)))
-                     (v (make-array n)) (lj 0d0))
-                (when (and *vector-nodes* (simple-vector-p u) (eql b 1))
-                  (return-from hmc-from-u
-                    (%vtransform (hmc-kind (iid-base dist)) (%gather-range u start n))))
-                (dotimes (i n)
-                  (multiple-value-bind (x j) (hmc-from-u (iid-base dist) u (+ start (* i b)))
-                    (setf (aref v i) x lj ($+ lj j))))
-                (values (%tighten v) lj)))
-    (beta-vec-dist (let ((n (vd-n dist)))
-                     (if (and *vector-nodes* (simple-vector-p u))
-                         (%vtransform (list :interval 0d0 1d0) (%gather-range u start n))
-                         (let ((v (make-array n)) (lj 0d0))
-                           (dotimes (i n)
-                             (multiple-value-bind (x j) (%from-u1 (list :interval 0d0 1d0) (aref u (+ start i)))
-                               (setf (aref v i) x lj ($+ lj j))))
-                           (values (%tighten v) lj)))))
-    (independent-dist (let* ((ds (independent-dists dist)) (v (make-array (length ds)))
-                             (lj 0d0) (k start))
-                        (when (and *vector-nodes* (simple-vector-p u)
-                                   (let ((kind (hmc-kind (svref ds 0))))
-                                     (and kind (every (lambda (e) (and (eql (hmc-dim e) 1) (equal (hmc-kind e) kind))) ds))))
+            (mvn-dist (let* ((k (length (mvn-mean dist))) (v (make-array k)))
+                        (when (and *vector-nodes* (simple-vector-p u))
+                          (return-from hmc-from-u (values (%gather-range u start k) 0d0)))
+                        (dotimes (i k) (setf (aref v i) (aref u (+ start i))))
+                        (values (%tighten v) 0d0)))
+            (iid-dist (let* ((n (iid-n dist)) (b (hmc-dim (iid-base dist)))
+                             (v (make-array n)) (lj 0d0))
+                        (when (and *vector-nodes* (simple-vector-p u) (eql b 1))
                           (return-from hmc-from-u
-                            (%vtransform (hmc-kind (svref ds 0)) (%gather-range u start (length ds)))))
-                        (dotimes (i (length ds))
-                          (multiple-value-bind (x j) (hmc-from-u (svref ds i) u k)
-                            (setf (aref v i) x lj ($+ lj j))
-                            (incf k (hmc-dim (svref ds i)))))
+                                       (%vtransform (hmc-kind (iid-base dist)) (%gather-range u start n))))
+                        (dotimes (i n)
+                          (multiple-value-bind (x j) (hmc-from-u (iid-base dist) u (+ start (* i b)))
+                                               (setf (aref v i) x lj ($+ lj j))))
                         (values (%tighten v) lj)))
-    (dirichlet-dist (multiple-value-bind (x lj)
-                        (%simplex-from-u u start (length (alphas dist)))
-                      (values (if (dirichlet-vector-p dist) (%tighten x) (coerce x 'list)) lj)))
-    (lkj-cholesky-dist (%corr-from-u u start (lkj-n dist)))
-    ((or wishart-dist inverse-wishart-dist) (%cov-from-u u start (matrix-dist-size dist)))
-    (t (%from-u1 (hmc-kind dist) (aref u start)))))
+            (beta-vec-dist (let ((n (vd-n dist)))
+                             (if (and *vector-nodes* (simple-vector-p u))
+                                 (%vtransform (list :interval 0d0 1d0) (%gather-range u start n))
+                               (let ((v (make-array n)) (lj 0d0))
+                                 (dotimes (i n)
+                                   (multiple-value-bind (x j) (%from-u1 (list :interval 0d0 1d0) (aref u (+ start i)))
+                                                        (setf (aref v i) x lj ($+ lj j))))
+                                 (values (%tighten v) lj)))))
+            (independent-dist (let* ((ds (independent-dists dist)) (v (make-array (length ds)))
+                                     (lj 0d0) (k start))
+                                (when (and *vector-nodes* (simple-vector-p u)
+                                           (let ((kind (hmc-kind (svref ds 0))))
+                                             (and kind (every (lambda (e) (and (eql (hmc-dim e) 1) (equal (hmc-kind e) kind))) ds))))
+                                  (return-from hmc-from-u
+                                               (%vtransform (hmc-kind (svref ds 0)) (%gather-range u start (length ds)))))
+                                (dotimes (i (length ds))
+                                  (multiple-value-bind (x j) (hmc-from-u (svref ds i) u k)
+                                                       (setf (aref v i) x lj ($+ lj j))
+                                                       (incf k (hmc-dim (svref ds i)))))
+                                (values (%tighten v) lj)))
+            (dirichlet-dist (multiple-value-bind (x lj)
+                                                 (%simplex-from-u u start (length (alphas dist)))
+                                                 (values (if (dirichlet-vector-p dist) (%tighten x) (coerce x 'list)) lj)))
+            (lkj-cholesky-dist (%corr-from-u u start (lkj-n dist)))
+            ((or wishart-dist inverse-wishart-dist) (%cov-from-u u start (matrix-dist-size dist)))
+            (t (%from-u1 (hmc-kind dist) (aref u start)))))
 
 (defun hmc-to-u (dist value u start)
   "Write the unconstrained coordinates of VALUE into U[START ...]."
   (typecase dist
-    (mvn-dist (dotimes (i (length (mvn-mean dist)))
-                (setf (aref u (+ start i)) (dbl (elt value i)))))
-    (iid-dist (let ((b (hmc-dim (iid-base dist))))
-                (dotimes (i (iid-n dist))
-                  (hmc-to-u (iid-base dist) (elt value i) u (+ start (* i b))))))
-    (independent-dist (let ((k start))
-                        (dotimes (i (length (independent-dists dist)))
-                          (hmc-to-u (svref (independent-dists dist) i) (elt value i) u k)
-                          (incf k (hmc-dim (svref (independent-dists dist) i))))))
-    (dirichlet-dist (%simplex-to-u value u start (length (alphas dist))))
-    (lkj-cholesky-dist (%corr-to-u value u start (lkj-n dist)))
-    ((or wishart-dist inverse-wishart-dist)
-     (let* ((n (matrix-dist-size dist)) (l ($cholesky value)) (k start))
-       (dotimes (i n)
-         (dotimes (j (1+ i))
-           (setf (aref u k) (if (= i j) (log (aref l i i)) (dbl (aref l i j))))
-           (incf k)))))
-    (t (setf (aref u start) (%to-u1 (hmc-kind dist) value)))))
+            (mvn-dist (dotimes (i (length (mvn-mean dist)))
+                        (setf (aref u (+ start i)) (dbl (elt value i)))))
+            (iid-dist (let ((b (hmc-dim (iid-base dist))))
+                        (dotimes (i (iid-n dist))
+                          (hmc-to-u (iid-base dist) (elt value i) u (+ start (* i b))))))
+            (independent-dist (let ((k start))
+                                (dotimes (i (length (independent-dists dist)))
+                                  (hmc-to-u (svref (independent-dists dist) i) (elt value i) u k)
+                                  (incf k (hmc-dim (svref (independent-dists dist) i))))))
+            (dirichlet-dist (%simplex-to-u value u start (length (alphas dist))))
+            (lkj-cholesky-dist (%corr-to-u value u start (lkj-n dist)))
+            ((or wishart-dist inverse-wishart-dist)
+             (let* ((n (matrix-dist-size dist)) (l ($cholesky value)) (k start))
+               (dotimes (i n)
+                 (dotimes (j (1+ i))
+                   (setf (aref u k) (if (= i j) (log (aref l i i)) (dbl (aref l i j))))
+                   (incf k)))))
+            (t (setf (aref u start) (%to-u1 (hmc-kind dist) value)))))
 
 ;;; ------------------------------------------------------------------
 ;;; Runtime: special variables, SAMPLE, OBSERVE
@@ -3367,9 +3367,9 @@ NOISE > 0 this is the marginal distribution of noisy observations.  All the
 parameters may be sampled values, so lengthscale and variance can be inferred."
   (let* ((xs (%to-vector xs)) (n (length xs))
          (k (ecase kernel
-              (:se ($se-kernel xs lengthscale variance))
-              (:matern32 ($matern32-kernel xs lengthscale variance))
-              (:matern52 ($matern52-kernel xs lengthscale variance))))
+                   (:se ($se-kernel xs lengthscale variance))
+                   (:matern32 ($matern32-kernel xs lengthscale variance))
+                   (:matern52 ($matern52-kernel xs lengthscale variance))))
          (add ($+ ($* noise noise) jitter))
          (cov (make-array (list n n))))
     (dotimes (i n) (dotimes (j n) (setf (aref cov i j) (if (= i j) ($+ (aref k i j) add) (aref k i j)))))
@@ -3384,11 +3384,11 @@ parameters may be sampled values, so lengthscale and variance can be inferred."
   (let* ((d (hmc-dim dist)) (u (make-array d :element-type 'double-float :initial-element 0d0)))
     (hmc-to-u dist old u 0)
     (multiple-value-bind (x0 lj0) (hmc-from-u dist u 0)
-      (declare (ignore x0))
-      (let ((i (random d)))
-        (incf (aref u i) (* scale 0.5d0 (standard-normal)))
-        (multiple-value-bind (new lj1) (hmc-from-u dist u 0)
-          (values new t (dbl (- (%val lj1) (%val lj0)))))))))
+                         (declare (ignore x0))
+                         (let ((i (random d)))
+                           (incf (aref u i) (* scale 0.5d0 (standard-normal)))
+                           (multiple-value-bind (new lj1) (hmc-from-u dist u 0)
+                                                (values new t (dbl (- (%val lj1) (%val lj0)))))))))
 
 (defmethod propose ((d lkj-cholesky-dist) old scale) (%propose-unconstrained d old scale))
 (defmethod propose ((d wishart-dist) old scale) (%propose-unconstrained d old scale))
@@ -3414,7 +3414,7 @@ the acceptance probability and add nothing."
            (setf value (site-value old) how :reused))
           ((and same-kind proposed (eq *proposal-kind* :rw))
            (multiple-value-bind (v ok corr) (propose dist (site-value old) *rw-scale*)
-             (when ok (setf value v how :moved correction (or corr 0d0))))))
+                                (when ok (setf value v how :moved correction (or corr 0d0))))))
     (when (eq how :fresh)
       (setf value (draw dist)))
     (when proposed
@@ -3425,7 +3425,7 @@ the acceptance probability and add nothing."
         (incf *log-ratio* (+ (- lp (site-log-prob old)) correction)))
       (setf (gethash addr *sites*)
             (make-instance 'site :value value :kind kind :log-prob lp
-                                 :discrete (null (hmc-dim dist)) :dist dist))
+                           :discrete (null (hmc-dim dist)) :dist dist))
       value)))
 
 (defun smc-site (dist)
@@ -3446,11 +3446,11 @@ log-density of VALUE under DIST (or :DEAD if it has probability zero)."
 
 (defun sample-at (site-id dist)
   (ecase *algorithm*
-    ((nil :importance) (draw dist))
-    (:enumerate (enumerate-site dist))
-    (:lmh (lmh-site site-id dist))
-    (:hmc (hmc-site site-id dist))
-    (:smc (smc-site dist))))
+         ((nil :importance) (draw dist))
+         (:enumerate (enumerate-site dist))
+         (:lmh (lmh-site site-id dist))
+         (:hmc (hmc-site site-id dist))
+         (:smc (smc-site dist))))
 
 (defmacro sample (dist)
   "Draw from DIST at a unique lexical site."
@@ -3460,13 +3460,13 @@ log-density of VALUE under DIST (or :DEAD if it has probability zero)."
   "Push the log-likelihood of each datum of the observation onto *POINTWISE*: one
 entry per component for a vector of independent observations, else one entry."
   (flet ((push-lp (x) (vector-push-extend (float (realpart (%dv x)) 1d0) *pointwise*)))
-    (cond ((and (typep dist 'independent-dist) (vectorp value) (not (stringp value))
-                (= (length value) (length (independent-dists dist))))
-           (let ((ds (independent-dists dist)))
-             (dotimes (i (length ds)) (push-lp (log-pdf (svref ds i) (elt value i))))))
-          ((and (typep dist 'iid-dist) (vectorp value) (not (stringp value)))
-           (map nil (lambda (x) (push-lp (log-pdf (iid-base dist) x))) value))
-          (t (push-lp lp)))))
+        (cond ((and (typep dist 'independent-dist) (vectorp value) (not (stringp value))
+                    (= (length value) (length (independent-dists dist))))
+               (let ((ds (independent-dists dist)))
+                 (dotimes (i (length ds)) (push-lp (log-pdf (svref ds i) (elt value i))))))
+              ((and (typep dist 'iid-dist) (vectorp value) (not (stringp value)))
+               (map nil (lambda (x) (push-lp (log-pdf (iid-base dist) x))) value))
+              (t (push-lp lp)))))
 
 (defun %omit-lp (dist value)
   "With DOQUERY :OMIT, the summed log-likelihood of the omitted data that this
@@ -3493,20 +3493,20 @@ subtracts it, so the data are recorded (for LOO) but not conditioned on."
 (defun observe (dist value)
   "Condition on VALUE having been observed from DIST."
   (ecase *algorithm*
-    ((nil) value)
-    (:enumerate
-     (let ((w (density dist value)))
-       (when (zerop w) (throw 'zero-probability nil))
-       (setf *weight* (* *weight* w))
-       value))
-    ((:importance :lmh)
-     (let ((lp (log-pdf dist value)))
-       (unless lp (throw 'zero-probability nil))
-       (incf *log-lik* (if *omit* (- lp (%omit-lp dist value)) lp))
-       (when *pointwise* (%record-pointwise dist value lp))
-       value))
-    (:hmc (hmc-observe dist value))
-    (:smc (smc-observe dist value))))
+         ((nil) value)
+         (:enumerate
+          (let ((w (density dist value)))
+            (when (zerop w) (throw 'zero-probability nil))
+            (setf *weight* (* *weight* w))
+            value))
+         ((:importance :lmh)
+          (let ((lp (log-pdf dist value)))
+            (unless lp (throw 'zero-probability nil))
+            (incf *log-lik* (if *omit* (- lp (%omit-lp dist value)) lp))
+            (when *pointwise* (%record-pointwise dist value lp))
+            value))
+         (:hmc (hmc-observe dist value))
+         (:smc (smc-observe dist value))))
 
 (defun constrain (test)
   "Hard condition: runs where TEST is false are discarded."
@@ -3525,7 +3525,7 @@ subtracts it, so the data are recorded (for LOO) but not conditioned on."
   (let ((s (total d)))
     (if (zerop s)
         nil
-        (mapcar (lambda (e) (cons (car e) (/ (cdr e) s))) d))))
+      (mapcar (lambda (e) (cons (car e) (/ (cdr e) s))) d))))
 
 (defun collect (d &key (test 'equal))
   "Merge equal outcomes, adding probabilities; keeps first-seen order."
@@ -3560,8 +3560,8 @@ subtracts it, so the data are recorded (for LOO) but not conditioned on."
   (loop for rest on trace
         for (i . n) = (car rest)
         when (< (1+ i) n)
-          do (return (append (reverse (mapcar #'car (cdr rest)))
-                             (list (1+ i))))
+        do (return (append (reverse (mapcar #'car (cdr rest)))
+                           (list (1+ i))))
         finally (return :done)))
 
 (defun enumerate-query (thunk)
@@ -3572,15 +3572,15 @@ survive OBSERVE, EVIDENCE is their total probability, RUNS counts replays."
         (script '())
         (runs 0))
     (loop
-      (incf runs)
-      (let ((*algorithm* :enumerate) (*script* script) (*trace* '()) (*weight* 1))
-        (let ((result (catch 'zero-probability
-                        (handler-case (list (funcall thunk))
-                          (not-positive-definite () nil)))))
-          (when result
-            (push (cons (car result) *weight*) leaves)))
-        (setf script (next-script *trace*)))
-      (when (eq script :done) (return)))
+     (incf runs)
+     (let ((*algorithm* :enumerate) (*script* script) (*trace* '()) (*weight* 1))
+       (let ((result (catch 'zero-probability
+                       (handler-case (list (funcall thunk))
+                         (not-positive-definite () nil)))))
+         (when result
+           (push (cons (car result) *weight*) leaves)))
+       (setf script (next-script *trace*)))
+     (when (eq script :done) (return)))
     (let* ((merged (collect (nreverse leaves)))
            (evidence (if merged (total merged) 0)))
       (values (normalize merged) evidence runs))))
@@ -3636,9 +3636,9 @@ zero probability; USED is :RW or :PRIOR, how the proposed site was changed."
                    (handler-case
                        (let ((result (funcall thunk)))
                          (make-instance 'ptrace :result result :sites *sites*
-                                                :log-lik *log-lik*
-                                                :log-ratio *log-ratio*
-                                                :pointwise (and *pointwise* (copy-seq *pointwise*))))
+                                        :log-lik *log-lik*
+                                        :log-ratio *log-ratio*
+                                        :pointwise (and *pointwise* (copy-seq *pointwise*))))
                      (not-positive-definite () nil)))))
       (values trace *proposal-used*))))
 
@@ -3665,15 +3665,15 @@ prior ratios of all reused and moved sites."
       (return-from lmh-step (values current 1d0 nil)))
     (let ((kind (if (< (random 1d0) rw-prob) :rw :prior)))
       (multiple-value-bind (new used)
-          (run-program thunk (ptrace-sites current) (random-address current) kind scale)
-        (if (null new)
-            (values current 0d0 used)
-            (let* ((log-alpha (+ (* *beta* (- (ptrace-log-lik new) (ptrace-log-lik current)))
-                                 (log (dbl n))
-                                 (- (log (dbl (hash-table-count (ptrace-sites new)))))
-                                 (ptrace-log-ratio new)))
-                   (accept (if (>= log-alpha 0) 1d0 (exp log-alpha))))
-              (values (if (< (random 1d0) accept) new current) accept used)))))))
+                           (run-program thunk (ptrace-sites current) (random-address current) kind scale)
+                           (if (null new)
+                               (values current 0d0 used)
+                             (let* ((log-alpha (+ (* *beta* (- (ptrace-log-lik new) (ptrace-log-lik current)))
+                                                  (log (dbl n))
+                                                  (- (log (dbl (hash-table-count (ptrace-sites new)))))
+                                                  (ptrace-log-ratio new)))
+                                    (accept (if (>= log-alpha 0) 1d0 (exp log-alpha))))
+                               (values (if (< (random 1d0) accept) new current) accept used)))))))
 
 (defun lmh-query (thunk samples burn-in thin init-tries rw-prob adapt target)
   "Returns (values samples statistics).  During burn-in, when ADAPT is true, the
@@ -3690,34 +3690,34 @@ frozen, so the sampling phase is an ordinary fixed Markov chain."
         (rw-steps 0) (rw-accepts 0d0)
         (prior-steps 0) (prior-accepts 0d0) (pw '()))
     (labels ((advance (adapting counting)
-               (multiple-value-bind (next accept used)
-                   (lmh-step thunk current rw-prob (exp log-scale))
-                 (setf current next)
-                 (when (and adapting (eq used :rw))
-                   (incf rw-n)
-                   (incf log-scale (* (/ 1d0 (expt (+ rw-n 1) 0.6d0))
-                                      (- accept target)))
-                   (setf log-scale (max -7d0 (min 7d0 log-scale))))
-                 (when counting
-                   (incf steps)
-                   (incf accepts accept)
-                   (case used
-                     (:rw    (incf rw-steps)    (incf rw-accepts accept))
-                     (:prior (incf prior-steps) (incf prior-accepts accept)))))))
-      (loop repeat burn-in do (advance adapt nil))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (advance nil t))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
-                                          (ptrace-result current)))))
-        (values results
-                (list :acceptance (if (plusp steps) (/ accepts steps) 0d0)
-                      :rw-steps rw-steps
-                      :rw-acceptance (and (plusp rw-steps) (/ rw-accepts rw-steps))
-                      :prior-steps prior-steps
-                      :prior-acceptance (and (plusp prior-steps)
-                                             (/ prior-accepts prior-steps))
-                      :rw-scale (exp log-scale)
-                      :pointwise (and *collect-pointwise* (reverse pw))))))))
+                      (multiple-value-bind (next accept used)
+                                           (lmh-step thunk current rw-prob (exp log-scale))
+                                           (setf current next)
+                                           (when (and adapting (eq used :rw))
+                                             (incf rw-n)
+                                             (incf log-scale (* (/ 1d0 (expt (+ rw-n 1) 0.6d0))
+                                                                (- accept target)))
+                                             (setf log-scale (max -7d0 (min 7d0 log-scale))))
+                                           (when counting
+                                             (incf steps)
+                                             (incf accepts accept)
+                                             (case used
+                                                   (:rw    (incf rw-steps)    (incf rw-accepts accept))
+                                                   (:prior (incf prior-steps) (incf prior-accepts accept)))))))
+            (loop repeat burn-in do (advance adapt nil))
+            (let ((results (loop repeat samples
+                                 do (loop repeat thin do (advance nil t))
+                                 collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+                                                (ptrace-result current)))))
+              (values results
+                      (list :acceptance (if (plusp steps) (/ accepts steps) 0d0)
+                            :rw-steps rw-steps
+                            :rw-acceptance (and (plusp rw-steps) (/ rw-accepts rw-steps))
+                            :prior-steps prior-steps
+                            :prior-acceptance (and (plusp prior-steps)
+                                                   (/ prior-accepts prior-steps))
+                            :rw-scale (exp log-scale)
+                            :pointwise (and *collect-pointwise* (reverse pw))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; :HMC -- Hamiltonian Monte Carlo (Neal 2011; Hoffman & Gelman 2014)
@@ -3761,21 +3761,21 @@ if the point is outside the support or the structure differs from LAYOUT."
             ((and layout (/= *hmc-pos* (length layout))) nil)
             (t (values *hmc-lj*
                        (ecase mode
-                         (:setup (cons (coerce *hmc-new-u* 'simple-vector)
-                                       (coerce (reverse *hmc-new-layout*) 'simple-vector)))
-                         (:eval nil)
-                         (:final (make-instance 'ptrace :result (first out)
-                                                        :sites *hmc-sites*
-                                                        :log-lik *hmc-ll*
-                                                        :log-ratio 0d0
-                                                        :pointwise (and *pointwise* (copy-seq *pointwise*)))))))))))
+                              (:setup (cons (coerce *hmc-new-u* 'simple-vector)
+                                            (coerce (reverse *hmc-new-layout*) 'simple-vector)))
+                              (:eval nil)
+                              (:final (make-instance 'ptrace :result (first out)
+                                                     :sites *hmc-sites*
+                                                     :log-lik *hmc-ll*
+                                                     :log-ratio 0d0
+                                                     :pointwise (and *pointwise* (copy-seq *pointwise*)))))))))))
 
 (defun %log-pdf-vn (dist value)
   "LOG-PDF of DIST at VALUE; a vector node is turned into an array of nodes for a
 distribution with no vector rule."
   (if (and (vnode-p value) (not (typep dist '(or mvn-dist iid-dist normal-vec-dist vec-dist))))
       (log-pdf dist (%scalarize value))
-      (log-pdf dist value)))
+    (log-pdf dist value)))
 
 (defun hmc-site (site-id dist)
   (let* ((addr (cons site-id (incf (gethash site-id *site-counts* 0))))
@@ -3799,15 +3799,15 @@ distribution with no vector rule."
                  (throw 'hmc-bad nil))
                (incf *hmc-pos*)
                (multiple-value-bind (v jac) (hmc-from-u dist *hmc-u* (second entry))
-                 (setf value v)
-                 (setf *hmc-lj* ($+ *hmc-lj* jac))))))
+                                    (setf value v)
+                                    (setf *hmc-lj* ($+ *hmc-lj* jac))))))
     (let ((lp (%log-pdf-vn dist value)))
       (unless lp (throw 'hmc-bad nil))
       (setf *hmc-lj* ($+ *hmc-lj* lp))
       (when *hmc-sites*
         (setf (gethash addr *hmc-sites*)
               (make-instance 'site :value value :kind (class-of dist) :dist dist
-                                   :log-prob lp :discrete (null dim))))
+                             :log-prob lp :discrete (null dim))))
       value)))
 
 (defun hmc-observe (dist value)
@@ -3861,32 +3861,32 @@ of vector reverse-mode, reverse-mode and complex-step that runs and agrees with 
 the initial point and at a perturbed point, and falls back to finite differences
 (with a warning) if neither does."
   (case spec
-    (:finite-difference #'fd-gradient)
-    (:complex-step #'cs-gradient)
-    (:reverse-mode #'ad-gradient)
-    (:vector-reverse-mode #'vad-gradient)
-    (:auto
-     (multiple-value-bind (q lj-fn) (hmc-problem thunk trace)
-       (if (or (null q) (zerop (length q)))
-           #'vad-gradient
-           (let ((points (list q (map 'simple-vector
-                                      (lambda (x) (+ x (* 0.3d0 (standard-normal)))) q))))
-             (flet ((agrees (engine)
-                      (every (lambda (point)
-                               (let ((g (handler-case (funcall engine lj-fn point) (error () nil)))
-                                     (fd (fd-gradient lj-fn point)))
-                                 (or (null fd)
-                                     (and g (every (lambda (a b) (<= (abs (- a b)) (* 1d-4 (max 1d0 (abs b)))))
-                                                   g fd)))))
-                             points)))
-               (cond ((agrees #'vad-gradient) #'vad-gradient)
-                     ((agrees #'ad-gradient) #'ad-gradient)
-                     ((agrees #'cs-gradient) #'cs-gradient)
-                     (t (warn "HMC: neither reverse-mode nor complex-step differentiation works for ~
+        (:finite-difference #'fd-gradient)
+        (:complex-step #'cs-gradient)
+        (:reverse-mode #'ad-gradient)
+        (:vector-reverse-mode #'vad-gradient)
+        (:auto
+         (multiple-value-bind (q lj-fn) (hmc-problem thunk trace)
+                              (if (or (null q) (zerop (length q)))
+                                  #'vad-gradient
+                                (let ((points (list q (map 'simple-vector
+                                                           (lambda (x) (+ x (* 0.3d0 (standard-normal)))) q))))
+                                  (flet ((agrees (engine)
+                                                 (every (lambda (point)
+                                                          (let ((g (handler-case (funcall engine lj-fn point) (error () nil)))
+                                                                (fd (fd-gradient lj-fn point)))
+                                                            (or (null fd)
+                                                                (and g (every (lambda (a b) (<= (abs (- a b)) (* 1d-4 (max 1d0 (abs b)))))
+                                                                              g fd)))))
+                                                        points)))
+                                        (cond ((agrees #'vad-gradient) #'vad-gradient)
+                                              ((agrees #'ad-gradient) #'ad-gradient)
+                                              ((agrees #'cs-gradient) #'cs-gradient)
+                                              (t (warn "HMC: neither reverse-mode nor complex-step differentiation works for ~
 this model (does it use plain CL operations, ABS, MAX or comparisons on sampled values?  use the $ ~
 operations: $+, $*, $exp, $abs, $<, ...); using finite differences.")
-                        #'fd-gradient)))))))
-    (t spec)))
+                                                 #'fd-gradient)))))))
+        (t spec)))
 
 (defun hmc-leapfrog (lj-fn grad-fn q p eps steps inv-mass)
   "STEPS leapfrog steps of size EPS.  Returns (values q p log-density), or NIL
@@ -3919,45 +3919,45 @@ if the trajectory leaves the support or the gradient fails."
   "(values Q LOG-DENSITY-FUNCTION LOG-DENSITY LAYOUT) for the sites of TRACE,
 or NIL if TRACE has zero density."
   (multiple-value-bind (lj0 aux) (hmc-run thunk :setup (ptrace-sites trace))
-    (when lj0
-      (let ((layout (cdr aux)) (ref (ptrace-sites trace)))
-        (values (car aux)
-                (lambda (q) (values (hmc-run thunk :eval ref :u q :layout layout)))
-                lj0 layout)))))
+                       (when lj0
+                         (let ((layout (cdr aux)) (ref (ptrace-sites trace)))
+                           (values (car aux)
+                                   (lambda (q) (values (hmc-run thunk :eval ref :u q :layout layout)))
+                                   lj0 layout)))))
 
 (defun hmc-step (thunk current eps traj-len inv-mass gradient)
   "One HMC trajectory from the trace CURRENT.  Returns (values next
 acceptance-statistic divergent-p leapfrog-steps q-after)."
   (multiple-value-bind (q0 lj-fn lj0 layout) (hmc-problem thunk current)
-    (cond
-      ((null q0) (values current 0d0 t 0 nil))
-      ((zerop (length q0)) (values current 1d0 nil 0 q0))
-      (t
-       (let* ((p0 (hmc-momentum inv-mass))
-              (steps (max 1 (min 256 (round (* (+ 0.8d0 (random 0.4d0)) traj-len) eps))))
-              (grad (lambda (q) (funcall gradient lj-fn q))))
-         (multiple-value-bind (q1 p1 lj1 h0 h1)
-             (handler-case
-                 (multiple-value-bind (q1 p1 lj1)
-                     (hmc-leapfrog lj-fn grad q0 p0 eps steps inv-mass)
-                   (if q1
-                       (values q1 p1 lj1 (- (hmc-kinetic p0 inv-mass) lj0)
-                               (- (hmc-kinetic p1 inv-mass) lj1))
-                       nil))
-               (arithmetic-error () nil))
-           (declare (ignore p1 lj1))
-           (if (null q1)
-               (values current 0d0 t steps q0)
-               (let* ((log-a (- h0 h1))
-                      (accept (if (>= log-a 0d0) 1d0 (exp log-a))))
-                 (if (and (< (random 1d0) accept)
-                          (< (- h1 h0) 1000d0))
-                     (multiple-value-bind (lj new)
-                         (hmc-run thunk :final (ptrace-sites current) :u q1 :layout layout)
-                       (if lj
-                           (values new accept nil steps q1)
-                           (values current 0d0 t steps q0)))
-                     (values current accept (>= (- h1 h0) 1000d0) steps q0))))))))))
+                       (cond
+                        ((null q0) (values current 0d0 t 0 nil))
+                        ((zerop (length q0)) (values current 1d0 nil 0 q0))
+                        (t
+                         (let* ((p0 (hmc-momentum inv-mass))
+                                (steps (max 1 (min 256 (round (* (+ 0.8d0 (random 0.4d0)) traj-len) eps))))
+                                (grad (lambda (q) (funcall gradient lj-fn q))))
+                           (multiple-value-bind (q1 p1 lj1 h0 h1)
+                                                (handler-case
+                                                    (multiple-value-bind (q1 p1 lj1)
+                                                                         (hmc-leapfrog lj-fn grad q0 p0 eps steps inv-mass)
+                                                                         (if q1
+                                                                             (values q1 p1 lj1 (- (hmc-kinetic p0 inv-mass) lj0)
+                                                                                     (- (hmc-kinetic p1 inv-mass) lj1))
+                                                                           nil))
+                                                  (arithmetic-error () nil))
+                                                (declare (ignore p1 lj1))
+                                                (if (null q1)
+                                                    (values current 0d0 t steps q0)
+                                                  (let* ((log-a (- h0 h1))
+                                                         (accept (if (>= log-a 0d0) 1d0 (exp log-a))))
+                                                    (if (and (< (random 1d0) accept)
+                                                             (< (- h1 h0) 1000d0))
+                                                        (multiple-value-bind (lj new)
+                                                                             (hmc-run thunk :final (ptrace-sites current) :u q1 :layout layout)
+                                                                             (if lj
+                                                                                 (values new accept nil steps q1)
+                                                                               (values current 0d0 t steps q0)))
+                                                      (values current accept (>= (- h1 h0) 1000d0) steps q0))))))))))
 
 ;;; ------------------------------------------------------------------
 ;;; :NUTS -- the No-U-Turn sampler (Hoffman and Gelman 2014), in the multinomial
@@ -4027,73 +4027,73 @@ from the subtree in proportion to its weight."
       (let ((new (nuts-leapfrog lj-fn grad-fn st (* direction eps) inv-mass)))
         (if (null new)
             (values st st st most-negative-double-float (ns-p st) nil 0d0 1 t)
-            (let* ((h (handler-case (nuts-energy new inv-mass) (arithmetic-error () nil)))
-                   (dh (and h (- h h0))))
-              (if (or (null dh) (/= dh dh) (< dh -1000d0))
-                  (values new new new most-negative-double-float (ns-p new) nil 0d0 1 t)
-                  (values new new new dh (ns-p new) t (if (>= dh 0d0) 1d0 (exp dh)) 1 nil)))))
-      (multiple-value-bind (l1 r1 prop1 w1 rho1 valid1 acc1 n1 div1)
-          (nuts-build-tree lj-fn grad-fn st direction (1- depth) eps h0 inv-mass)
-        (if (not valid1)
-            (values l1 r1 prop1 w1 rho1 nil acc1 n1 div1)
-            (multiple-value-bind (l2 r2 prop2 w2 rho2 valid2 acc2 n2 div2)
-                (nuts-build-tree lj-fn grad-fn (if (plusp direction) r1 l1) direction
-                                 (1- depth) eps h0 inv-mass)
-              (let* ((acc (+ acc1 acc2)) (n (+ n1 n2)) (div (or div1 div2)))
-                (if (not valid2)
-                    (values l1 r2 prop1 w1 rho1 nil acc n div)
-                    (let* ((w (%logaddexp w1 w2))
-                           (prop (if (< (log (random 1d0)) (- w2 w)) prop2 prop1))
-                           (rho (nuts-add rho1 rho2))
-                           (left (if (plusp direction) l1 l2)) (right (if (plusp direction) r2 r1))
-                           (rho-left (if (plusp direction) rho1 rho2))
-                           (rho-right (if (plusp direction) rho2 rho1)))
-                      (declare (ignorable rho-left rho-right))
-                      (values left right prop w rho
-                              (not (or (nuts-turning-p (ns-p left) (ns-p right) rho inv-mass)
-                                       (nuts-subtree-turning-p direction l1 r1 rho1 l2 r2 rho2 inv-mass)))
-                              acc n div)))))))))
+          (let* ((h (handler-case (nuts-energy new inv-mass) (arithmetic-error () nil)))
+                 (dh (and h (- h h0))))
+            (if (or (null dh) (/= dh dh) (< dh -1000d0))
+                (values new new new most-negative-double-float (ns-p new) nil 0d0 1 t)
+              (values new new new dh (ns-p new) t (if (>= dh 0d0) 1d0 (exp dh)) 1 nil)))))
+    (multiple-value-bind (l1 r1 prop1 w1 rho1 valid1 acc1 n1 div1)
+                         (nuts-build-tree lj-fn grad-fn st direction (1- depth) eps h0 inv-mass)
+                         (if (not valid1)
+                             (values l1 r1 prop1 w1 rho1 nil acc1 n1 div1)
+                           (multiple-value-bind (l2 r2 prop2 w2 rho2 valid2 acc2 n2 div2)
+                                                (nuts-build-tree lj-fn grad-fn (if (plusp direction) r1 l1) direction
+                                                                 (1- depth) eps h0 inv-mass)
+                                                (let* ((acc (+ acc1 acc2)) (n (+ n1 n2)) (div (or div1 div2)))
+                                                  (if (not valid2)
+                                                      (values l1 r2 prop1 w1 rho1 nil acc n div)
+                                                    (let* ((w (%logaddexp w1 w2))
+                                                           (prop (if (< (log (random 1d0)) (- w2 w)) prop2 prop1))
+                                                           (rho (nuts-add rho1 rho2))
+                                                           (left (if (plusp direction) l1 l2)) (right (if (plusp direction) r2 r1))
+                                                           (rho-left (if (plusp direction) rho1 rho2))
+                                                           (rho-right (if (plusp direction) rho2 rho1)))
+                                                      (declare (ignorable rho-left rho-right))
+                                                      (values left right prop w rho
+                                                              (not (or (nuts-turning-p (ns-p left) (ns-p right) rho inv-mass)
+                                                                       (nuts-subtree-turning-p direction l1 r1 rho1 l2 r2 rho2 inv-mass)))
+                                                              acc n div)))))))))
 
 (defun nuts-step (thunk current eps max-depth inv-mass gradient)
   "One NUTS transition from the trace CURRENT.  Returns (values next
 acceptance-statistic divergent-p leapfrog-steps q-after), like HMC-STEP."
   (multiple-value-bind (q0 lj-fn lj0 layout) (hmc-problem thunk current)
-    (cond
-      ((null q0) (values current 0d0 t 0 nil))
-      ((zerop (length q0)) (values current 1d0 nil 0 q0))
-      (t
-       (let* ((grad (lambda (q) (funcall gradient lj-fn q)))
-              (g0 (handler-case (funcall grad q0) (arithmetic-error () nil))))
-         (if (null g0)
-             (values current 0d0 t 0 q0)
-             (let* ((s0 (make-nuts-state :q q0 :p (hmc-momentum inv-mass) :g g0 :lj lj0))
-                    (h0 (nuts-energy s0 inv-mass))
-                    (left s0) (right s0) (proposal s0)
-                    (log-w 0d0) (rho (copy-seq (ns-p s0)))
-                    (acc 0d0) (n 0) (divergent nil))
-               (dotimes (depth max-depth)
-                 (let ((direction (if (< (random 1d0) 0.5d0) 1 -1)))
-                   (multiple-value-bind (l r prop w rho2 valid a k div)
-                       (nuts-build-tree lj-fn grad (if (plusp direction) right left)
-                                        direction depth eps h0 inv-mass)
-                     (incf acc a) (incf n k) (when div (setf divergent t))
-                     (unless valid (return))
-                     (let ((old-left left) (old-right right) (old-rho rho))
-                       (if (plusp direction) (setf right r) (setf left l))
-                       (when (< (log (random 1d0)) (- w log-w)) (setf proposal prop))
-                       (setf log-w (%logaddexp log-w w)
-                             rho (nuts-add rho rho2))
-                       (when (or (nuts-turning-p (ns-p left) (ns-p right) rho inv-mass)
-                                 (nuts-subtree-turning-p direction old-left old-right old-rho l r rho2 inv-mass))
-                         (return))))))
-               (let ((stat (if (plusp n) (/ acc n) 0d0)))
-                 (if (eq proposal s0)
-                     (values current stat divergent n q0)
-                     (multiple-value-bind (lj new)
-                         (hmc-run thunk :final (ptrace-sites current) :u (ns-q proposal) :layout layout)
-                       (if lj
-                           (values new stat divergent n (ns-q proposal))
-                           (values current 0d0 t n q0))))))))))))
+                       (cond
+                        ((null q0) (values current 0d0 t 0 nil))
+                        ((zerop (length q0)) (values current 1d0 nil 0 q0))
+                        (t
+                         (let* ((grad (lambda (q) (funcall gradient lj-fn q)))
+                                (g0 (handler-case (funcall grad q0) (arithmetic-error () nil))))
+                           (if (null g0)
+                               (values current 0d0 t 0 q0)
+                             (let* ((s0 (make-nuts-state :q q0 :p (hmc-momentum inv-mass) :g g0 :lj lj0))
+                                    (h0 (nuts-energy s0 inv-mass))
+                                    (left s0) (right s0) (proposal s0)
+                                    (log-w 0d0) (rho (copy-seq (ns-p s0)))
+                                    (acc 0d0) (n 0) (divergent nil))
+                               (dotimes (depth max-depth)
+                                 (let ((direction (if (< (random 1d0) 0.5d0) 1 -1)))
+                                   (multiple-value-bind (l r prop w rho2 valid a k div)
+                                                        (nuts-build-tree lj-fn grad (if (plusp direction) right left)
+                                                                         direction depth eps h0 inv-mass)
+                                                        (incf acc a) (incf n k) (when div (setf divergent t))
+                                                        (unless valid (return))
+                                                        (let ((old-left left) (old-right right) (old-rho rho))
+                                                          (if (plusp direction) (setf right r) (setf left l))
+                                                          (when (< (log (random 1d0)) (- w log-w)) (setf proposal prop))
+                                                          (setf log-w (%logaddexp log-w w)
+                                                                rho (nuts-add rho rho2))
+                                                          (when (or (nuts-turning-p (ns-p left) (ns-p right) rho inv-mass)
+                                                                    (nuts-subtree-turning-p direction old-left old-right old-rho l r rho2 inv-mass))
+                                                            (return))))))
+                               (let ((stat (if (plusp n) (/ acc n) 0d0)))
+                                 (if (eq proposal s0)
+                                     (values current stat divergent n q0)
+                                   (multiple-value-bind (lj new)
+                                                        (hmc-run thunk :final (ptrace-sites current) :u (ns-q proposal) :layout layout)
+                                                        (if lj
+                                                            (values new stat divergent n (ns-q proposal))
+                                                          (values current 0d0 t n q0))))))))))))
 
 (defun hmc-trial-ratio (thunk current eps inv-mass gradient)
   (handler-case (hmc-trial-ratio-1 thunk current eps inv-mass gradient)
@@ -4103,18 +4103,18 @@ acceptance-statistic divergent-p leapfrog-steps q-after), like HMC-STEP."
   "Acceptance probability of a single leapfrog step of size EPS from CURRENT,
 used to find a starting step size."
   (multiple-value-bind (q0 lj-fn lj0) (hmc-problem thunk current)
-    (if (or (null q0) (zerop (length q0)))
-        1d0
-        (let ((p0 (hmc-momentum inv-mass)))
-          (multiple-value-bind (q1 p1 lj1)
-              (handler-case
-                  (hmc-leapfrog lj-fn (lambda (q) (funcall gradient lj-fn q)) q0 p0 eps 1 inv-mass)
-                (arithmetic-error () nil))
-            (if q1
-                (let ((log-a (- (- (hmc-kinetic p0 inv-mass) lj0)
-                                (- (hmc-kinetic p1 inv-mass) lj1))))
-                  (if (>= log-a 0d0) 1d0 (exp log-a)))
-                0d0))))))
+                       (if (or (null q0) (zerop (length q0)))
+                           1d0
+                         (let ((p0 (hmc-momentum inv-mass)))
+                           (multiple-value-bind (q1 p1 lj1)
+                                                (handler-case
+                                                    (hmc-leapfrog lj-fn (lambda (q) (funcall gradient lj-fn q)) q0 p0 eps 1 inv-mass)
+                                                  (arithmetic-error () nil))
+                                                (if q1
+                                                    (let ((log-a (- (- (hmc-kinetic p0 inv-mass) lj0)
+                                                                    (- (hmc-kinetic p1 inv-mass) lj1))))
+                                                      (if (>= log-a 0d0) 1d0 (exp log-a)))
+                                                  0d0))))))
 
 (defun hmc-find-step-size (thunk current inv-mass gradient)
   "Double or halve EPS until one leapfrog step's acceptance crosses 1/2
@@ -4176,7 +4176,7 @@ exist), in which case the caller does a Metropolis-Hastings step instead."
                  (u (* (random 1d0) (reduce #'+ ws))))
             (loop for c in candidates for w in ws
                   do (decf u w)
-                     (when (<= u 0d0) (return-from gibbs-site-step (car c))))
+                  (when (<= u 0d0) (return-from gibbs-site-step (car c))))
             (car (first candidates))))))))
 
 ;;; ------------------------------------------------------------------
@@ -4197,27 +4197,27 @@ exist), in which case the caller does a Metropolis-Hastings step instead."
 
 (defun %conjugate-family (dist)
   (typecase dist
-    (normal-dist :normal)
-    (gamma-dist :gamma)
-    (exponential-dist :gamma)
-    (inverse-gamma-dist :inverse-gamma)
-    (beta-dist :beta)
-    (t nil)))
+            (normal-dist :normal)
+            (gamma-dist :gamma)
+            (exponential-dist :gamma)
+            (inverse-gamma-dist :inverse-gamma)
+            (beta-dist :beta)
+            (t nil)))
 
 (defun %conjugate-basis (family x0 dist)
   "(values fit-points check-points basis) for FAMILY around the current value X0.
 BASIS maps a value to the two features whose coefficients are fitted."
   (ecase family
-    (:normal (let ((sg (sigma dist)))
-               (values (list (- x0 sg) (+ x0 sg)) (list (+ x0 (* 2.5d0 sg)) (- x0 (* 1.7d0 sg)))
-                       (lambda (x) (let ((u (- x x0))) (list u (* u u)))))))
-    (:gamma (values (list (* 2d0 x0) (* 0.5d0 x0)) (list (* 3.1d0 x0) (* 0.37d0 x0))
-                    (lambda (x) (list (- (log x) (log x0)) (- x x0)))))
-    (:inverse-gamma (values (list (* 2d0 x0) (* 0.5d0 x0)) (list (* 3.1d0 x0) (* 0.37d0 x0))
-                            (lambda (x) (list (- (log x) (log x0)) (- (/ 1d0 x) (/ 1d0 x0))))))
-    (:beta (values (list (+ x0 (* 0.5d0 (- 1d0 x0))) (* 0.5d0 x0))
-                   (list (+ x0 (* 0.8d0 (- 1d0 x0))) (* 0.3d0 x0))
-                   (lambda (x) (list (- (log x) (log x0)) (- (log (- 1d0 x)) (log (- 1d0 x0)))))))))
+         (:normal (let ((sg (sigma dist)))
+                    (values (list (- x0 sg) (+ x0 sg)) (list (+ x0 (* 2.5d0 sg)) (- x0 (* 1.7d0 sg)))
+                            (lambda (x) (let ((u (- x x0))) (list u (* u u)))))))
+         (:gamma (values (list (* 2d0 x0) (* 0.5d0 x0)) (list (* 3.1d0 x0) (* 0.37d0 x0))
+                         (lambda (x) (list (- (log x) (log x0)) (- x x0)))))
+         (:inverse-gamma (values (list (* 2d0 x0) (* 0.5d0 x0)) (list (* 3.1d0 x0) (* 0.37d0 x0))
+                                 (lambda (x) (list (- (log x) (log x0)) (- (/ 1d0 x) (/ 1d0 x0))))))
+         (:beta (values (list (+ x0 (* 0.5d0 (- 1d0 x0))) (* 0.5d0 x0))
+                        (list (+ x0 (* 0.8d0 (- 1d0 x0))) (* 0.3d0 x0))
+                        (lambda (x) (list (- (log x) (log x0)) (- (log (- 1d0 x)) (log (- 1d0 x0)))))))))
 
 (defun conjugate-site-step (thunk current addr)
   "A Gibbs update of the continuous site ADDR of CURRENT from its full
@@ -4230,65 +4230,65 @@ conditional, if the site is conjugate in the sense above; NIL otherwise."
               (and *conjugate-failures* (gethash addr *conjugate-failures*)))
       (return-from conjugate-site-step nil))
     (flet ((fail () (when *conjugate-failures* (setf (gethash addr *conjugate-failures*) t))
-             (return-from conjugate-site-step nil))
+                 (return-from conjugate-site-step nil))
            (f-at (x)
-             (let ((tr (run-program thunk (ptrace-sites current) nil :prior 1d0 (cons addr x))))
-               (and tr (%same-structure-p tr current)
-                    (+ (* *beta* (- (ptrace-log-lik tr) (ptrace-log-lik current))) (ptrace-log-ratio tr))))))
-      (when (or (and (eq family :beta) (not (< 0d0 x0 1d0)))
-                (and (member family '(:gamma :inverse-gamma)) (not (> x0 0d0))))
-        (return-from conjugate-site-step nil))
-      (multiple-value-bind (fit-pts check-pts basis) (%conjugate-basis family x0 dist)
-        (let* ((fs (mapcar #'f-at fit-pts)))
-          (when (some #'null fs) (fail))
-          (let* ((r1 (funcall basis (first fit-pts))) (r2 (funcall basis (second fit-pts)))
-                 (det (- (* (first r1) (second r2)) (* (second r1) (first r2)))))
-            (when (< (abs det) 1d-300) (fail))
-            (let* ((c1 (/ (- (* (first fs) (second r2)) (* (second fs) (second r1))) det))
-                   (c2 (/ (- (* (second fs) (first r1)) (* (first fs) (first r2))) det)))
-              (dolist (x check-pts)
-                (let ((f (f-at x)))
-                  (unless f (fail))
-                  (let* ((r (funcall basis x)) (pred (+ (* c1 (first r)) (* c2 (second r)))))
-                    (unless (<= (abs (- f pred)) (* 1d-6 (+ 1d0 (abs f) (abs pred))))
-                      (fail)))))
-              (let ((new-x
-                      (ecase family
-                        (:normal (let ((prec (* -2d0 c2)))
-                                   (unless (> prec 0d0) (fail))
-                                   (+ x0 (/ c1 prec) (/ (standard-normal) (sqrt prec)))))
-                        (:gamma (let ((a (+ c1 1d0)) (b (- c2)))
-                                  (unless (and (> a 0d0) (> b 0d0)) (fail))
-                                  (draw (gamma a b))))
-                        (:inverse-gamma (let ((a (- (+ c1 1d0))) (b (- c2)))
-                                          (unless (and (> a 0d0) (> b 0d0)) (fail))
-                                          (draw (inverse-gamma a b))))
-                        (:beta (let ((a (+ c1 1d0)) (b (+ c2 1d0)))
-                                 (unless (and (> a 0d0) (> b 0d0)) (fail))
-                                 (draw (beta a b)))))))
-                (let ((tr (run-program thunk (ptrace-sites current) nil :prior 1d0 (cons addr new-x))))
-                  (if (and tr (%same-structure-p tr current)) tr (fail)))))))))))
+                 (let ((tr (run-program thunk (ptrace-sites current) nil :prior 1d0 (cons addr x))))
+                   (and tr (%same-structure-p tr current)
+                        (+ (* *beta* (- (ptrace-log-lik tr) (ptrace-log-lik current))) (ptrace-log-ratio tr))))))
+          (when (or (and (eq family :beta) (not (< 0d0 x0 1d0)))
+                    (and (member family '(:gamma :inverse-gamma)) (not (> x0 0d0))))
+            (return-from conjugate-site-step nil))
+          (multiple-value-bind (fit-pts check-pts basis) (%conjugate-basis family x0 dist)
+                               (let* ((fs (mapcar #'f-at fit-pts)))
+                                 (when (some #'null fs) (fail))
+                                 (let* ((r1 (funcall basis (first fit-pts))) (r2 (funcall basis (second fit-pts)))
+                                        (det (- (* (first r1) (second r2)) (* (second r1) (first r2)))))
+                                   (when (< (abs det) 1d-300) (fail))
+                                   (let* ((c1 (/ (- (* (first fs) (second r2)) (* (second fs) (second r1))) det))
+                                          (c2 (/ (- (* (second fs) (first r1)) (* (first fs) (first r2))) det)))
+                                     (dolist (x check-pts)
+                                       (let ((f (f-at x)))
+                                         (unless f (fail))
+                                         (let* ((r (funcall basis x)) (pred (+ (* c1 (first r)) (* c2 (second r)))))
+                                           (unless (<= (abs (- f pred)) (* 1d-6 (+ 1d0 (abs f) (abs pred))))
+                                             (fail)))))
+                                     (let ((new-x
+                                            (ecase family
+                                                   (:normal (let ((prec (* -2d0 c2)))
+                                                              (unless (> prec 0d0) (fail))
+                                                              (+ x0 (/ c1 prec) (/ (standard-normal) (sqrt prec)))))
+                                                   (:gamma (let ((a (+ c1 1d0)) (b (- c2)))
+                                                             (unless (and (> a 0d0) (> b 0d0)) (fail))
+                                                             (draw (gamma a b))))
+                                                   (:inverse-gamma (let ((a (- (+ c1 1d0))) (b (- c2)))
+                                                                     (unless (and (> a 0d0) (> b 0d0)) (fail))
+                                                                     (draw (inverse-gamma a b))))
+                                                   (:beta (let ((a (+ c1 1d0)) (b (+ c2 1d0)))
+                                                            (unless (and (> a 0d0) (> b 0d0)) (fail))
+                                                            (draw (beta a b)))))))
+                                       (let ((tr (run-program thunk (ptrace-sites current) nil :prior 1d0 (cons addr new-x))))
+                                         (if (and tr (%same-structure-p tr current)) tr (fail)))))))))))
 
 (defun discrete-step (thunk current rw-prob)
   "A Metropolis-Hastings step on one uniformly chosen discrete site."
   (let ((addrs (hmc-discrete-addresses current)))
     (if (null addrs)
         current
-        (let* ((nd (length addrs)) (addr (nth (random nd) addrs))
-               (kind (if (< (random 1d0) rw-prob) :rw :prior))
-               (gibbs (gibbs-site-step thunk current addr)))
-          (when gibbs (return-from discrete-step gibbs))
-          (let ((new (run-program thunk (ptrace-sites current) addr kind 1d0)))
-            (if (or (null new)
-                    (not (let ((s (gethash addr (ptrace-sites new)))) (and s (site-discrete s)))))
-                current
-                (let* ((nd2 (length (hmc-discrete-addresses new)))
-                       (log-alpha (+ (* *beta* (- (ptrace-log-lik new) (ptrace-log-lik current)))
-                                     (log (dbl nd)) (- (log (dbl nd2)))
-                                     (ptrace-log-ratio new))))
-                  (if (or (>= log-alpha 0d0) (< (random 1d0) (exp log-alpha)))
-                      new
-                      current))))))))
+      (let* ((nd (length addrs)) (addr (nth (random nd) addrs))
+             (kind (if (< (random 1d0) rw-prob) :rw :prior))
+             (gibbs (gibbs-site-step thunk current addr)))
+        (when gibbs (return-from discrete-step gibbs))
+        (let ((new (run-program thunk (ptrace-sites current) addr kind 1d0)))
+          (if (or (null new)
+                  (not (let ((s (gethash addr (ptrace-sites new)))) (and s (site-discrete s)))))
+              current
+            (let* ((nd2 (length (hmc-discrete-addresses new)))
+                   (log-alpha (+ (* *beta* (- (ptrace-log-lik new) (ptrace-log-lik current)))
+                                 (log (dbl nd)) (- (log (dbl nd2)))
+                                 (ptrace-log-ratio new))))
+              (if (or (>= log-alpha 0d0) (< (random 1d0) (exp log-alpha)))
+                  new
+                current))))))))
 
 (defun gibbs-query (thunk samples burn-in thin init-tries rw-prob &optional (conjugate t))
   "Returns (values samples statistics).  One iteration is a Gibbs update of every
@@ -4302,33 +4302,33 @@ Metropolis-Hastings step each."
         (*conjugate-failures* (make-hash-table :test #'equal))
         (gibbs-updates 0) (conjugate-updates 0) (fallbacks 0) (pw '()))
     (flet ((sweep ()
-             (let ((others 0))
-               (loop for addr in (hmc-discrete-addresses current)
-                     do (when (gethash addr (ptrace-sites current))
-                          (let ((g (gibbs-site-step thunk current addr)))
-                            (cond (g (setf current g) (incf gibbs-updates))
-                                  (t (incf fallbacks) (incf others))))))
-               (loop for addr in (loop for a being the hash-keys of (ptrace-sites current)
-                                         using (hash-value st)
-                                       unless (site-discrete st) collect a)
-                     do (let ((g (and conjugate (gethash addr (ptrace-sites current))
-                                      (conjugate-site-step thunk current addr))))
-                          (cond (g (setf current g) (incf conjugate-updates))
-                                (t (incf others)))))
-               (dotimes (i others)
-                 (setf current (lmh-step thunk current rw-prob 1d0))))))
-      (loop repeat burn-in do (sweep))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sweep))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
-                                          (ptrace-result current)))))
-        (values results
-                (append (list :gibbs-updates gibbs-updates :conjugate-updates conjugate-updates
-                              :fallback-updates fallbacks)
-                        (when *collect-pointwise* (list :pointwise (reverse pw)))))))))
+                  (let ((others 0))
+                    (loop for addr in (hmc-discrete-addresses current)
+                          do (when (gethash addr (ptrace-sites current))
+                               (let ((g (gibbs-site-step thunk current addr)))
+                                 (cond (g (setf current g) (incf gibbs-updates))
+                                       (t (incf fallbacks) (incf others))))))
+                    (loop for addr in (loop for a being the hash-keys of (ptrace-sites current)
+                                            using (hash-value st)
+                                            unless (site-discrete st) collect a)
+                          do (let ((g (and conjugate (gethash addr (ptrace-sites current))
+                                           (conjugate-site-step thunk current addr))))
+                               (cond (g (setf current g) (incf conjugate-updates))
+                                     (t (incf others)))))
+                    (dotimes (i others)
+                      (setf current (lmh-step thunk current rw-prob 1d0))))))
+          (loop repeat burn-in do (sweep))
+          (let ((results (loop repeat samples
+                               do (loop repeat thin do (sweep))
+                               collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+                                              (ptrace-result current)))))
+            (values results
+                    (append (list :gibbs-updates gibbs-updates :conjugate-updates conjugate-updates
+                                  :fallback-updates fallbacks)
+                            (when *collect-pointwise* (list :pointwise (reverse pw)))))))))
 
 (defun hmc-query (thunk samples burn-in thin init-tries delta traj-len gradient-spec adapt
-                  &optional (sampler :hmc) (max-depth 10))
+                        &optional (sampler :hmc) (max-depth 10))
   "Returns (values samples statistics).  See the comment at the top of this
 section.  DELTA is the target acceptance statistic of the step-size adaptation."
   (let* ((current (loop repeat init-tries
@@ -4349,78 +4349,78 @@ section.  DELTA is the target acceptance statistic of the step-size adaptation."
          (iteration 0)
          (accept-sum 0d0) (steps-sum 0) (n-count 0) (divergences 0) (pw '()))
     (labels ((take-step (e)
-               (if (eq sampler :nuts)
-                   (nuts-step thunk current e max-depth inv-mass gradient)
-                   (hmc-step thunk current e traj-len inv-mass gradient)))
+                        (if (eq sampler :nuts)
+                            (nuts-step thunk current e max-depth inv-mass gradient)
+                          (hmc-step thunk current e traj-len inv-mass gradient)))
              (discrete-moves ()
-               (let ((nd (length (hmc-discrete-addresses current))))
-                 (dotimes (i nd) (setf current (discrete-step thunk current 0.5d0)))))
+                             (let ((nd (length (hmc-discrete-addresses current))))
+                               (dotimes (i nd) (setf current (discrete-step thunk current 0.5d0)))))
              (restart-dual-averaging ()
-               (setf eps (hmc-find-step-size thunk current inv-mass gradient)
-                     mu (log (* 10d0 eps)) hbar 0d0 log-eps (log eps)
-                     log-eps-bar 0d0 m 0))
+                                     (setf eps (hmc-find-step-size thunk current inv-mass gradient)
+                                           mu (log (* 10d0 eps)) hbar 0d0 log-eps (log eps)
+                                           log-eps-bar 0d0 m 0))
              (update-mass ()
-               (let* ((qs (remove-if-not (lambda (q) (= (length q) d)) collected))
-                      (n (length qs)))
-                 (when (>= n 10)
-                   (dotimes (i d)
-                     (let* ((mean (/ (reduce #'+ qs :key (lambda (q) (aref q i))) n))
-                            (var (/ (reduce #'+ qs :key (lambda (q) (square (- (aref q i) mean))))
-                                    (1- n))))
-                       (setf (aref inv-mass i)
-                             (+ (* (/ n (+ n 5d0)) var) (* 1d-3 (/ 5d0 (+ n 5d0))))))))
-                 (setf collected '())
-                 (restart-dual-averaging)))
+                          (let* ((qs (remove-if-not (lambda (q) (= (length q) d)) collected))
+                                 (n (length qs)))
+                            (when (>= n 10)
+                              (dotimes (i d)
+                                (let* ((mean (/ (reduce #'+ qs :key (lambda (q) (aref q i))) n))
+                                       (var (/ (reduce #'+ qs :key (lambda (q) (square (- (aref q i) mean))))
+                                               (1- n))))
+                                  (setf (aref inv-mass i)
+                                        (+ (* (/ n (+ n 5d0)) var) (* 1d-3 (/ 5d0 (+ n 5d0))))))))
+                            (setf collected '())
+                            (restart-dual-averaging)))
              (warmup-step ()
-               (multiple-value-bind (next stat divergent steps qafter)
-                   (take-step (max 1d-8 (min 10d0 (exp log-eps))))
-                 (declare (ignore steps))
-                 (setf current next)
-                 (when (plusp d)
-                   (when divergent (setf stat 0d0))
-                   (incf m)
-                   (setf hbar (+ (* (- 1d0 (/ 1d0 (+ m 10))) hbar)
-                                 (/ (- delta (min 1d0 stat)) (+ m 10))))
-                   (setf log-eps (- mu (* (/ (sqrt m) 0.05d0) hbar)))
-                   (let ((eta (expt m -0.75d0)))
-                     (setf log-eps-bar (+ (* eta log-eps) (* (- 1d0 eta) log-eps-bar)))))
-                 (when (and windows qafter (>= iteration window-start)
-                            (< iteration (car (last windows))))
-                   (push qafter collected))
-                 (discrete-moves)))
+                          (multiple-value-bind (next stat divergent steps qafter)
+                                               (take-step (max 1d-8 (min 10d0 (exp log-eps))))
+                                               (declare (ignore steps))
+                                               (setf current next)
+                                               (when (plusp d)
+                                                 (when divergent (setf stat 0d0))
+                                                 (incf m)
+                                                 (setf hbar (+ (* (- 1d0 (/ 1d0 (+ m 10))) hbar)
+                                                               (/ (- delta (min 1d0 stat)) (+ m 10))))
+                                                 (setf log-eps (- mu (* (/ (sqrt m) 0.05d0) hbar)))
+                                                 (let ((eta (expt m -0.75d0)))
+                                                   (setf log-eps-bar (+ (* eta log-eps) (* (- 1d0 eta) log-eps-bar)))))
+                                               (when (and windows qafter (>= iteration window-start)
+                                                          (< iteration (car (last windows))))
+                                                 (push qafter collected))
+                                               (discrete-moves)))
              (sampling-step ()
-               (multiple-value-bind (next stat divergent steps)
-                   (take-step eps)
-                 (setf current next)
-                 (incf n-count) (incf accept-sum stat) (incf steps-sum steps)
-                 (when divergent (incf divergences))
-                 (discrete-moves))))
-      (dotimes (i burn-in)
-        (setf iteration i)
-        (if adapt (warmup-step) (sampling-step))
-        (when (and windows (= (1+ i) (car windows)))
-          (pop windows)
-          (update-mass)))
-      (when (and adapt (plusp d) (plusp burn-in))
-        (setf eps (exp log-eps-bar)))
-      (setf n-count 0 accept-sum 0d0 steps-sum 0 divergences 0)
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sampling-step))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
-                                          (ptrace-result current)))))
-        (values results
-                (list :acceptance (if (plusp n-count) (/ accept-sum n-count) 0d0)
-                      :step-size eps
-                      :leapfrog-steps (if (plusp n-count) (/ steps-sum (dbl n-count)) 0d0)
-                      :divergences divergences
-                      :dimension d
-                      :gradient (cond ((eq gradient #'vad-gradient) :vector-reverse-mode)
-                                      ((eq gradient #'ad-gradient) :reverse-mode)
-                                      ((eq gradient #'cs-gradient) :complex-step)
-                                      ((eq gradient #'fd-gradient) :finite-difference)
-                                      (t :custom))
-                      :inverse-mass (copy-seq inv-mass)
-                      :pointwise (and *collect-pointwise* (reverse pw))))))))
+                            (multiple-value-bind (next stat divergent steps)
+                                                 (take-step eps)
+                                                 (setf current next)
+                                                 (incf n-count) (incf accept-sum stat) (incf steps-sum steps)
+                                                 (when divergent (incf divergences))
+                                                 (discrete-moves))))
+            (dotimes (i burn-in)
+              (setf iteration i)
+              (if adapt (warmup-step) (sampling-step))
+              (when (and windows (= (1+ i) (car windows)))
+                (pop windows)
+                (update-mass)))
+            (when (and adapt (plusp d) (plusp burn-in))
+              (setf eps (exp log-eps-bar)))
+            (setf n-count 0 accept-sum 0d0 steps-sum 0 divergences 0)
+            (let ((results (loop repeat samples
+                                 do (loop repeat thin do (sampling-step))
+                                 collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+                                                (ptrace-result current)))))
+              (values results
+                      (list :acceptance (if (plusp n-count) (/ accept-sum n-count) 0d0)
+                            :step-size eps
+                            :leapfrog-steps (if (plusp n-count) (/ steps-sum (dbl n-count)) 0d0)
+                            :divergences divergences
+                            :dimension d
+                            :gradient (cond ((eq gradient #'vad-gradient) :vector-reverse-mode)
+                                            ((eq gradient #'ad-gradient) :reverse-mode)
+                                            ((eq gradient #'cs-gradient) :complex-step)
+                                            ((eq gradient #'fd-gradient) :finite-difference)
+                                            (t :custom))
+                            :inverse-mass (copy-seq inv-mass)
+                            :pointwise (and *collect-pointwise* (reverse pw))))))))
 
 
 ;;; ------------------------------------------------------------------
@@ -4454,24 +4454,24 @@ observation (or :DEAD), or :FINISHED."
                     ;; probability zero: the particle is dead.
                     (handler-case (list :finished (funcall thunk) (reverse *choices*))
                       (not-positive-definite ()
-                        (list :dead (reverse *choices*)))))))
+                                             (list :dead (reverse *choices*)))))))
     (ecase (first outcome)
-      (:dead
-       (values (make-instance 'particle :choices (second outcome)
-                                        :passed (1+ (particle-passed p))
-                                        :weight 0d0)
-               :paused :dead))
-      (:paused
-       (values (make-instance 'particle :choices (second outcome)
-                                        :passed (1+ (particle-passed p))
-                                        :weight (particle-weight p))
-               :paused (third outcome)))
-      (:finished
-       (values (make-instance 'particle :choices (third outcome)
-                                        :passed (particle-passed p)
-                                        :weight (particle-weight p)
-                                        :result (second outcome))
-               :finished nil)))))
+           (:dead
+            (values (make-instance 'particle :choices (second outcome)
+                                   :passed (1+ (particle-passed p))
+                                   :weight 0d0)
+                    :paused :dead))
+           (:paused
+            (values (make-instance 'particle :choices (second outcome)
+                                   :passed (1+ (particle-passed p))
+                                   :weight (particle-weight p))
+                    :paused (third outcome)))
+           (:finished
+            (values (make-instance 'particle :choices (third outcome)
+                                   :passed (particle-passed p)
+                                   :weight (particle-weight p)
+                                   :result (second outcome))
+                    :finished nil)))))
 
 (defun systematic-resample (particles)
   "Low-variance resampling by weight.  Returns N particles of equal weight."
@@ -4485,13 +4485,13 @@ observation (or :DEAD), or :FINISHED."
       (let ((target (+ u (/ j (dbl n)))))
         (loop while (and (< cumulative target) (< i (1- n)))
               do (incf i)
-                 (incf cumulative (particle-weight (aref ps i))))
+              (incf cumulative (particle-weight (aref ps i))))
         (push (aref ps i) chosen)))
     (mapcar (lambda (p)
               (make-instance 'particle :choices (particle-choices p)
-                                       :passed (particle-passed p)
-                                       :weight (/ 1d0 n)
-                                       :result (particle-result p)))
+                             :passed (particle-passed p)
+                             :weight (/ 1d0 n)
+                             :result (particle-result p)))
             (nreverse chosen))))
 
 (defun count-observes (thunk)
@@ -4505,7 +4505,7 @@ make this many, so the last observation can be recognised in advance."
 
 (defun with-choices (p choices)
   (make-instance 'particle :choices choices :passed (particle-passed p)
-                           :weight (particle-weight p)))
+                 :weight (particle-weight p)))
 
 (defun reweight (advanced outcomes)
   "Multiply the weight of each particle by the likelihood of the observation it
@@ -4521,7 +4521,7 @@ weight, the evidence increment."
            (raw (mapcar (lambda (p lp)
                           (if (and lp (plusp (particle-weight p)))
                               (* (particle-weight p) (exp (- lp m)))
-                              0d0))
+                            0d0))
                         advanced lps))
            (sum (reduce #'+ raw)))
       (loop for p in advanced for r in raw
@@ -4536,14 +4536,14 @@ reference particle, is kept; the other N-1 slots are drawn by weight from all N.
          (cumulative (let ((acc 0d0))
                        (map 'vector (lambda (p) (incf acc (particle-weight p))) ps))))
     (flet ((copy (p) (make-instance 'particle :choices (particle-choices p)
-                                              :passed (particle-passed p)
-                                              :weight (/ 1d0 n))))
-      (cons (copy (aref ps 0))
-            (loop repeat (1- n)
-                  collect (let ((u (* (random 1d0) (aref cumulative (1- n)))))
-                            (copy (aref ps (or (position-if (lambda (c) (< u c))
-                                                            cumulative)
-                                               (1- n))))))))))
+                                    :passed (particle-passed p)
+                                    :weight (/ 1d0 n))))
+          (cons (copy (aref ps 0))
+                (loop repeat (1- n)
+                      collect (let ((u (* (random 1d0) (aref cumulative (1- n)))))
+                                (copy (aref ps (or (position-if (lambda (c) (< u c))
+                                                                cumulative)
+                                                   (1- n))))))))))
 
 (defun select-particle (particles)
   "Draw one particle with probability proportional to its weight."
@@ -4562,48 +4562,48 @@ Returns (values finished-particles log-evidence)."
          (full (and reference (particle-choices reference)))
          (particles (loop repeat n
                           collect (make-instance 'particle :choices '() :passed 0
-                                                           :weight (/ 1d0 n))))
+                                                 :weight (/ 1d0 n))))
          (log-z 0d0))
     (flet ((advance-all (ps)
-             (loop for p in ps for i from 0
-                   collect (multiple-value-list
-                            (advance-particle
-                             thunk (if (and reference (= i 0)) (with-choices p full) p))))))
-      (dotimes (stage k)
-        (let* ((outcomes (advance-all particles))
-               (advanced (mapcar #'first outcomes)))
-          (when (some (lambda (o) (eq (second o) :finished)) outcomes)
-            (error "Particles disagree on the number of OBSERVE calls."))
-          (incf log-z (reweight advanced outcomes))
-          (setf particles
-                (cond ((= stage (1- k)) advanced)
-                      (reference (conditional-resample advanced))
-                      ((< (/ 1d0 (reduce #'+ advanced
-                                         :key (lambda (p) (expt (particle-weight p) 2))))
-                          (* threshold n))
-                       (systematic-resample advanced))
-                      (t advanced)))))
-      (let ((outcomes (advance-all particles)))
-        ;; a particle whose run ended in a non-positive-definite matrix is dead
-        (flet ((dead-p (o) (and (eq (second o) :paused) (eq (third o) :dead))))
-          (unless (every (lambda (o) (or (eq (second o) :finished) (dead-p o))) outcomes)
-            (error "Particles disagree on the number of OBSERVE calls."))
-          (let ((finished (mapcar #'first outcomes)))
-            (loop for o in outcomes for p in finished when (dead-p o) do (setf (particle-weight p) 0d0))
-            (let ((total (reduce #'+ finished :key #'particle-weight)))
-              (unless (plusp total) (error "Every particle has probability zero after an OBSERVE."))
-              (unless (= total 1d0)
-                (incf log-z (log total))
-                (dolist (p finished) (setf (particle-weight p) (/ (particle-weight p) total)))))
-            (values finished log-z)))))))
+                        (loop for p in ps for i from 0
+                              collect (multiple-value-list
+                                       (advance-particle
+                                        thunk (if (and reference (= i 0)) (with-choices p full) p))))))
+          (dotimes (stage k)
+            (let* ((outcomes (advance-all particles))
+                   (advanced (mapcar #'first outcomes)))
+              (when (some (lambda (o) (eq (second o) :finished)) outcomes)
+                (error "Particles disagree on the number of OBSERVE calls."))
+              (incf log-z (reweight advanced outcomes))
+              (setf particles
+                    (cond ((= stage (1- k)) advanced)
+                          (reference (conditional-resample advanced))
+                          ((< (/ 1d0 (reduce #'+ advanced
+                                             :key (lambda (p) (expt (particle-weight p) 2))))
+                              (* threshold n))
+                           (systematic-resample advanced))
+                          (t advanced)))))
+          (let ((outcomes (advance-all particles)))
+            ;; a particle whose run ended in a non-positive-definite matrix is dead
+            (flet ((dead-p (o) (and (eq (second o) :paused) (eq (third o) :dead))))
+                  (unless (every (lambda (o) (or (eq (second o) :finished) (dead-p o))) outcomes)
+                    (error "Particles disagree on the number of OBSERVE calls."))
+                  (let ((finished (mapcar #'first outcomes)))
+                    (loop for o in outcomes for p in finished when (dead-p o) do (setf (particle-weight p) 0d0))
+                    (let ((total (reduce #'+ finished :key #'particle-weight)))
+                      (unless (plusp total) (error "Every particle has probability zero after an OBSERVE."))
+                      (unless (= total 1d0)
+                        (incf log-z (log total))
+                        (dolist (p finished) (setf (particle-weight p) (/ (particle-weight p) total)))))
+                    (values finished log-z)))))))
 
 (defun smc-query (thunk n threshold)
   "Returns (values distribution log-evidence)."
   (multiple-value-bind (particles log-z) (smc-run thunk n threshold)
-    (values (normalize (collect (mapcar (lambda (p)
-                                          (cons (particle-result p) (particle-weight p)))
-                                        particles)))
-            log-z)))
+                       (values (normalize (collect (mapcar (lambda (p)
+                                                             (cons (particle-result p) (particle-weight p)))
+                                                           particles)))
+                               log-z)))
 
 ;;; ------------------------------------------------------------------
 ;;; :TSMC -- tempered SMC (Del Moral, Doucet & Jasra 2006; Neal 2001)
@@ -4641,13 +4641,13 @@ Returns (values finished-particles log-evidence)."
 size of the incremental weights stays at ESS-TARGET * N (bisection)."
   (if (>= (%tsmc-ess lls room) (* ess-target n))
       room
-      (let ((lo 0d0) (hi room))
-        (dotimes (k 60)
-          (let ((mid (/ (+ lo hi) 2)))
-            (if (>= (%tsmc-ess lls mid) (* ess-target n)) (setf lo mid) (setf hi mid))))
-        (when (<= lo 0d0)
-          (error "Tempered SMC cannot take a step: the likelihood varies too much between particles; use more particles."))
-        lo)))
+    (let ((lo 0d0) (hi room))
+      (dotimes (k 60)
+        (let ((mid (/ (+ lo hi) 2)))
+          (if (>= (%tsmc-ess lls mid) (* ess-target n)) (setf lo mid) (setf hi mid))))
+      (when (<= lo 0d0)
+        (error "Tempered SMC cannot take a step: the likelihood varies too much between particles; use more particles."))
+      lo)))
 
 (defun %tsmc-move-lmh (thunk particles moves rw-prob scale)
   "MOVES single-site Metropolis-Hastings steps on every particle, at the current
@@ -4657,8 +4657,8 @@ size of the incremental weights stays at ESS-TARGET * N (bisection)."
       (let ((cur (aref particles i)))
         (dotimes (k moves)
           (multiple-value-bind (next accept) (lmh-step thunk cur rw-prob scale)
-            (setf cur next)
-            (incf acc accept) (incf count)))
+                               (setf cur next)
+                               (incf acc accept) (incf count)))
         (setf (aref particles i) cur)))
     (values acc count)))
 
@@ -4683,23 +4683,23 @@ multiplied by EPS-SCALE.  Discrete sites get their usual updates.  Returns
     (let ((eps (max 1d-6 (min 5d0 (* eps-scale
                                      (if (plusp d)
                                          (hmc-find-step-size thunk (aref particles 0) inv-mass gradient)
-                                         0.1d0))))))
+                                       0.1d0))))))
       (dotimes (i (length particles))
         (let ((cur (aref particles i)))
           (dotimes (k moves)
             (multiple-value-bind (next stat)
-                (if (eq kernel :nuts)
-                    (nuts-step thunk cur eps max-depth inv-mass gradient)
-                    (hmc-step thunk cur eps (* 8d0 eps) inv-mass gradient))
-              (setf cur next)
-              (incf acc (min 1d0 stat)) (incf count)))
+                                 (if (eq kernel :nuts)
+                                     (nuts-step thunk cur eps max-depth inv-mass gradient)
+                                   (hmc-step thunk cur eps (* 8d0 eps) inv-mass gradient))
+                                 (setf cur next)
+                                 (incf acc (min 1d0 stat)) (incf count)))
           (dotimes (k (length (hmc-discrete-addresses cur)))
             (setf cur (discrete-step thunk cur 0.5d0)))
           (setf (aref particles i) cur))))
     (values acc count)))
 
 (defun tsmc-query (thunk n init-tries rw-prob moves ess-target
-                   &optional (kernel :lmh) (gradient-spec :auto) (max-depth 10))
+                         &optional (kernel :lmh) (gradient-spec :auto) (max-depth 10))
   "Returns (values results statistics): the N results of equally weighted particles
 and a property list with :LOG-EVIDENCE, :STAGES, :BETAS, :ACCEPTANCE, :RW-SCALE.
 KERNEL is :LMH (single-site Metropolis-Hastings), or :HMC or :NUTS, which move
@@ -4707,12 +4707,12 @@ the continuous sites by Hamiltonian transitions on the tempered density, with
 a diagonal mass matrix from the population and a step size set at each stage,
 and the discrete sites as in HMC-QUERY."
   (let* ((particles
-           (coerce (loop repeat n
-                         collect (loop repeat init-tries
-                                       thereis (run-program thunk (make-hash-table :test #'equal)
-                                                            nil :prior 1d0)
-                                       finally (error "No initial trace with nonzero probability.")))
-                   'vector))
+          (coerce (loop repeat n
+                        collect (loop repeat init-tries
+                                      thereis (run-program thunk (make-hash-table :test #'equal)
+                                                           nil :prior 1d0)
+                                      finally (error "No initial trace with nonzero probability.")))
+                  'vector))
          (beta 0d0) (log-z 0d0) (betas '()) (log-scale 0d0)
          (acc-sum 0d0) (acc-n 0) (hmc-gradient nil) (eps-scale 1d0))
     (loop while (< beta 1d0)
@@ -4729,21 +4729,21 @@ and the discrete sites as in HMC-QUERY."
                  (setf particles (map 'vector (lambda (i) (aref particles i)) idx)))
                (let ((*beta* beta))
                  (multiple-value-bind (stage-acc stage-n)
-                     (if (eq kernel :lmh)
-                         (%tsmc-move-lmh thunk particles moves rw-prob (exp log-scale))
-                         (progn
-                           (unless hmc-gradient
-                             (setf hmc-gradient (hmc-resolve-gradient gradient-spec thunk (aref particles 0))))
-                           (%tsmc-move-hamiltonian thunk particles moves kernel hmc-gradient
-                                                   eps-scale max-depth)))
-                   (incf acc-sum stage-acc) (incf acc-n stage-n)
-                   (if (eq kernel :lmh)
-                       (setf log-scale (max -7d0 (min 7d0 (+ log-scale (* 2d0 (- (/ stage-acc (max 1 stage-n)) 0.3d0))))))
-                       (when (plusp stage-n)
-                         (setf eps-scale
-                               (max 0.05d0 (min 3d0 (* eps-scale
-                                                       (exp (- (/ stage-acc stage-n)
-                                                               (if (eq kernel :nuts) 0.8d0 0.65d0)))))))))))))
+                                      (if (eq kernel :lmh)
+                                          (%tsmc-move-lmh thunk particles moves rw-prob (exp log-scale))
+                                        (progn
+                                          (unless hmc-gradient
+                                            (setf hmc-gradient (hmc-resolve-gradient gradient-spec thunk (aref particles 0))))
+                                          (%tsmc-move-hamiltonian thunk particles moves kernel hmc-gradient
+                                                                  eps-scale max-depth)))
+                                      (incf acc-sum stage-acc) (incf acc-n stage-n)
+                                      (if (eq kernel :lmh)
+                                          (setf log-scale (max -7d0 (min 7d0 (+ log-scale (* 2d0 (- (/ stage-acc (max 1 stage-n)) 0.3d0))))))
+                                        (when (plusp stage-n)
+                                          (setf eps-scale
+                                                (max 0.05d0 (min 3d0 (* eps-scale
+                                                                        (exp (- (/ stage-acc stage-n)
+                                                                                (if (eq kernel :nuts) 0.8d0 0.65d0)))))))))))))
     (values (map 'list #'ptrace-result particles)
             (list :log-evidence log-z :stages (length betas) :betas (reverse betas)
                   :acceptance (if (plusp acc-n) (/ acc-sum acc-n) 0d0)
@@ -4764,28 +4764,28 @@ replaces the current sample by a particle drawn from it with probability
 min(1, Z'/Z), where Z and Z' are the evidence estimates.  Returns (values
 samples statistics)."
   (multiple-value-bind (particles log-z) (smc-run thunk n threshold)
-    (let ((current (select-particle particles))
-          (current-log-z log-z)
-          (steps 0)
-          (accepts 0d0))
-      (flet ((advance (counting)
-               (multiple-value-bind (candidates candidate-log-z)
-                   (smc-run thunk n threshold)
-                 (let ((accept (if (>= candidate-log-z current-log-z)
-                                   1d0
-                                   (exp (- candidate-log-z current-log-z)))))
-                   (when (< (random 1d0) accept)
-                     (setf current (select-particle candidates)
-                           current-log-z candidate-log-z))
-                   (when counting
-                     (incf steps)
-                     (incf accepts accept))))))
-        (loop repeat burn-in do (advance nil))
-        (let ((results (loop repeat samples
-                             do (loop repeat thin do (advance t))
-                             collect (particle-result current))))
-          (values results
-                  (list :acceptance (if (plusp steps) (/ accepts steps) 0d0))))))))
+                       (let ((current (select-particle particles))
+                             (current-log-z log-z)
+                             (steps 0)
+                             (accepts 0d0))
+                         (flet ((advance (counting)
+                                         (multiple-value-bind (candidates candidate-log-z)
+                                                              (smc-run thunk n threshold)
+                                                              (let ((accept (if (>= candidate-log-z current-log-z)
+                                                                                1d0
+                                                                              (exp (- candidate-log-z current-log-z)))))
+                                                                (when (< (random 1d0) accept)
+                                                                  (setf current (select-particle candidates)
+                                                                        current-log-z candidate-log-z))
+                                                                (when counting
+                                                                  (incf steps)
+                                                                  (incf accepts accept))))))
+                               (loop repeat burn-in do (advance nil))
+                               (let ((results (loop repeat samples
+                                                    do (loop repeat thin do (advance t))
+                                                    collect (particle-result current))))
+                                 (values results
+                                         (list :acceptance (if (plusp steps) (/ accepts steps) 0d0))))))))
 
 (defun pgibbs-query (thunk samples burn-in thin n threshold)
   "Particle Gibbs (iterated conditional SMC): each sweep reruns SMC with the
@@ -4798,33 +4798,33 @@ changed the sample."
         (steps 0)
         (refreshed 0))
     (flet ((sweep (counting)
-             (let ((new (select-particle (smc-run thunk n threshold
-                                                  :reference reference))))
-               (when counting
-                 (incf steps)
-                 (unless (equal (particle-choices new) (particle-choices reference))
-                   (incf refreshed)))
-               (setf reference new))))
-      (loop repeat burn-in do (sweep nil))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sweep t))
-                           collect (particle-result reference))))
-        (values results
-                (list :refresh-rate (if (plusp steps) (/ refreshed (dbl steps)) 0d0)))))))
+                  (let ((new (select-particle (smc-run thunk n threshold
+                                                       :reference reference))))
+                    (when counting
+                      (incf steps)
+                      (unless (equal (particle-choices new) (particle-choices reference))
+                        (incf refreshed)))
+                    (setf reference new))))
+          (loop repeat burn-in do (sweep nil))
+          (let ((results (loop repeat samples
+                               do (loop repeat thin do (sweep t))
+                               collect (particle-result reference))))
+            (values results
+                    (list :refresh-rate (if (plusp steps) (/ refreshed (dbl steps)) 0d0)))))))
 
 ;;; ------------------------------------------------------------------
 ;;; DOQUERY
 
 (defun doquery (algorithm query args &key (samples 1000) (burn-in 1000) (thin 1)
-                                          (init-tries 10000)
-                                          (rw-prob 0.8d0) (adapt t)
-                                          (target-acceptance nil)
-                                          (trajectory-length 2d0)
-                                          (max-tree-depth 10)
-                                          (gradient :auto)
-                                          (particles nil)
-                                          (resample-threshold 0.5d0)
-                                          (pointwise nil) (omit nil) (moves 5) (ess-target 0.5d0) (conjugate t) (kernel :lmh))
+                          (init-tries 10000)
+                          (rw-prob 0.8d0) (adapt t)
+                          (target-acceptance nil)
+                          (trajectory-length 2d0)
+                          (max-tree-depth 10)
+                          (gradient :auto)
+                          (particles nil)
+                          (resample-threshold 0.5d0)
+                          (pointwise nil) (omit nil) (moves 5) (ess-target 0.5d0) (conjugate t) (kernel :lmh))
   "Run (APPLY QUERY ARGS) under ALGORITHM: :ENUMERATE, :IMPORTANCE, :LMH, :GIBBS,
 :SMC, :PIMH, :PGIBBS, :HMC or :NUTS.
 SAMPLES is the number of runs for :IMPORTANCE and of samples for :LMH.
@@ -4864,24 +4864,24 @@ posterior.  LOO-REFIT uses this."
         (*collect-pointwise* pointwise)
         (*omit* (if (integerp omit) (list omit) omit)))
     (ecase algorithm
-      (:enumerate  (enumerate-query thunk))
-      (:importance (importance-query thunk samples))
-      (:lmh        (lmh-query thunk samples burn-in thin init-tries
-                              (dbl rw-prob) adapt (dbl (or target-acceptance 0.44d0))))
-      (:hmc        (hmc-query thunk samples burn-in thin init-tries
-                              (dbl (or target-acceptance 0.8d0)) (dbl trajectory-length)
-                              gradient adapt))
-      (:nuts       (hmc-query thunk samples burn-in thin init-tries
-                              (dbl (or target-acceptance 0.8d0)) (dbl trajectory-length)
-                              gradient adapt :nuts max-tree-depth))
-      (:gibbs      (gibbs-query thunk samples burn-in thin init-tries (dbl rw-prob) conjugate))
-      (:smc        (smc-query thunk (or particles 1000) (dbl resample-threshold)))
-      (:tsmc       (tsmc-query thunk (or particles 1000) init-tries (dbl rw-prob) moves
-                               (dbl ess-target) kernel gradient max-tree-depth))
-      (:pimh       (pimh-query thunk samples burn-in thin (or particles 100)
-                               (dbl resample-threshold)))
-      (:pgibbs     (pgibbs-query thunk samples burn-in thin (or particles 100)
-                                 (dbl resample-threshold))))))
+           (:enumerate  (enumerate-query thunk))
+           (:importance (importance-query thunk samples))
+           (:lmh        (lmh-query thunk samples burn-in thin init-tries
+                                   (dbl rw-prob) adapt (dbl (or target-acceptance 0.44d0))))
+           (:hmc        (hmc-query thunk samples burn-in thin init-tries
+                                   (dbl (or target-acceptance 0.8d0)) (dbl trajectory-length)
+                                   gradient adapt))
+           (:nuts       (hmc-query thunk samples burn-in thin init-tries
+                                   (dbl (or target-acceptance 0.8d0)) (dbl trajectory-length)
+                                   gradient adapt :nuts max-tree-depth))
+           (:gibbs      (gibbs-query thunk samples burn-in thin init-tries (dbl rw-prob) conjugate))
+           (:smc        (smc-query thunk (or particles 1000) (dbl resample-threshold)))
+           (:tsmc       (tsmc-query thunk (or particles 1000) init-tries (dbl rw-prob) moves
+                                    (dbl ess-target) kernel gradient max-tree-depth))
+           (:pimh       (pimh-query thunk samples burn-in thin (or particles 100)
+                                    (dbl resample-threshold)))
+           (:pgibbs     (pgibbs-query thunk samples burn-in thin (or particles 100)
+                                      (dbl resample-threshold))))))
 
 (defun doquery-chains (algorithm query args &rest keys &key (chains 4) &allow-other-keys)
   "Run CHAINS independent chains of :LMH, :GIBBS, :HMC, :NUTS, :PIMH or :PGIBBS.  The other keywords
@@ -4919,7 +4919,7 @@ checking convergence.  Returns (values list-of-chains list-of-statistics)."
 (defun iterate-dist (n query x &key (merge t))
   (if (zerop n)
       (list (cons x 1))
-      (car (last (trace-dists n query x :merge merge)))))
+    (car (last (trace-dists n query x :merge merge)))))
 
 ;;; ------------------------------------------------------------------
 ;;; Summaries of sample lists (:LMH)
@@ -4941,23 +4941,23 @@ with the sum truncated by Geyer's initial monotone sequence rule."
              (type double-float m c0))
     (if (zerop c0)
         n
-        (flet ((rho (lag)
-                 (declare (type fixnum lag))
-                 (let ((acc 0d0))
-                   (declare (type double-float acc))
-                   (loop for i of-type fixnum from 0 below (- n lag)
-                         do (incf acc (* (- (aref v i) m) (- (aref v (+ i lag)) m))))
-                   (/ (/ acc n) c0))))
-          (let ((sum 0d0) (previous nil))
-            (loop for k from 0
-                  for lag = (* 2 k)
-                  while (< (+ lag 1) (- n 1))
-                  do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
-                       (when (<= pair 0) (return))
-                       (when previous (setf pair (min pair previous)))
-                       (setf previous pair)
-                       (incf sum pair)))
-            (/ n (max (- (* 2 sum) 1d0) 1d-12)))))))
+      (flet ((rho (lag)
+                  (declare (type fixnum lag))
+                  (let ((acc 0d0))
+                    (declare (type double-float acc))
+                    (loop for i of-type fixnum from 0 below (- n lag)
+                          do (incf acc (* (- (aref v i) m) (- (aref v (+ i lag)) m))))
+                    (/ (/ acc n) c0))))
+            (let ((sum 0d0) (previous nil))
+              (loop for k from 0
+                    for lag = (* 2 k)
+                    while (< (+ lag 1) (- n 1))
+                    do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
+                         (when (<= pair 0) (return))
+                         (when previous (setf pair (min pair previous)))
+                         (setf previous pair)
+                         (incf sum pair)))
+              (/ n (max (- (* 2 sum) 1d0) 1d-12)))))))
 
 (defun frequencies (xs)
   "Alist (value . fraction), most frequent first."
@@ -5006,7 +5006,7 @@ posterior density for a unimodal posterior), as (values lo hi)."
     (loop for i from 0 to (- n k)
           for w = (- (aref v (+ i k -1)) (aref v i))
           when (or (null best) (< w best))
-            do (setf best w best-i i))
+          do (setf best w best-i i))
     (values (aref v best-i) (aref v (+ best-i k -1)))))
 
 (defun dist-quantile (d p)
@@ -5059,38 +5059,38 @@ the pooled variance estimate."
 of chains of numbers.  Values near 1 (below about 1.1) indicate that the chains
 have mixed; splitting also catches a chain that drifts."
   (multiple-value-bind (m n w b var+) (sequence-moments (split-sequences chains))
-    (declare (ignore m n b))
-    (if (<= w 0d0) 1d0 (sqrt (/ var+ w)))))
+                       (declare (ignore m n b))
+                       (if (<= w 0d0) 1d0 (sqrt (/ var+ w)))))
 
 (defun multi-chain-ess (chains)
   "Effective sample size from several chains (BDA3, section 11.5), using the
 variogram estimate of the autocorrelations and Geyer's truncation of the sum."
   (let ((seqs (split-sequences chains)))
     (multiple-value-bind (m n w b var+) (sequence-moments seqs)
-      (declare (ignore w b) (type fixnum m n) (type double-float var+))
-      (if (<= var+ 0d0)
-          (* m n)
-          (flet ((rho (lag)
-                   (declare (type fixnum lag))
-                   (let ((acc 0d0))
-                     (declare (type double-float acc))
-                     (dolist (s seqs)
-                       (let ((s s))
-                         (declare (type (simple-array double-float (*)) s))
-                         (loop for i of-type fixnum from lag below n
-                               do (let ((d (- (aref s i) (aref s (- i lag)))))
-                                    (incf acc (* d d))))))
-                     (- 1d0 (/ (/ acc (* m (- n lag))) (* 2 var+))))))
-            (let ((sum 0d0) (previous nil))
-              (loop for k from 0
-                    for lag = (* 2 k)
-                    while (< (+ lag 1) n)
-                    do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
-                         (when (<= pair 0) (return))
-                         (when previous (setf pair (min pair previous)))
-                         (setf previous pair)
-                         (incf sum pair)))
-              (/ (* m n) (max (- (* 2 sum) 1d0) 1d-12))))))))
+                         (declare (ignore w b) (type fixnum m n) (type double-float var+))
+                         (if (<= var+ 0d0)
+                             (* m n)
+                           (flet ((rho (lag)
+                                       (declare (type fixnum lag))
+                                       (let ((acc 0d0))
+                                         (declare (type double-float acc))
+                                         (dolist (s seqs)
+                                           (let ((s s))
+                                             (declare (type (simple-array double-float (*)) s))
+                                             (loop for i of-type fixnum from lag below n
+                                                   do (let ((d (- (aref s i) (aref s (- i lag)))))
+                                                        (incf acc (* d d))))))
+                                         (- 1d0 (/ (/ acc (* m (- n lag))) (* 2 var+))))))
+                                 (let ((sum 0d0) (previous nil))
+                                   (loop for k from 0
+                                         for lag = (* 2 k)
+                                         while (< (+ lag 1) n)
+                                         do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
+                                              (when (<= pair 0) (return))
+                                              (when previous (setf pair (min pair previous)))
+                                              (setf previous pair)
+                                              (incf sum pair)))
+                                   (/ (* m n) (max (- (* 2 sum) 1d0) 1d-12))))))))
 
 (defun %component (sample i)
   "Component I of a sample that is a list, vector or matrix (matrices in row-major
@@ -5108,7 +5108,7 @@ order); a number is its own component 0."
   "[i] for a vector and [r,c] for a matrix."
   (if (and (arrayp sample) (not (stringp sample)) (= (array-rank sample) 2))
       (multiple-value-bind (r c) (floor i (array-dimension sample 1)) (format nil "[~d,~d]" r c))
-      (format nil "[~d]" i)))
+    (format nil "[~d]" i)))
 
 (defun %component-selected-p (sample i triangle)
   "Whether component I of SAMPLE is wanted when TRIANGLE is :lower or :upper
@@ -5116,7 +5116,7 @@ order); a number is its own component 0."
   (or (null triangle)
       (not (and (arrayp sample) (not (stringp sample)) (= (array-rank sample) 2)))
       (multiple-value-bind (r c) (floor i (array-dimension sample 1))
-        (ecase triangle (:lower (>= r c)) (:upper (<= r c))))))
+                           (ecase triangle (:lower (>= r c)) (:upper (<= r c))))))
 
 (defun parameter-chains (chains i)
   "The I-th component of every sample of every chain (a sample that is a number
@@ -5138,22 +5138,22 @@ overrides the row names.  Returns the rows as property lists."
     (format stream "~%~12a ~10a ~9a ~9a ~9a ~9a ~9a ~9a ~8a ~6a~%"
             "" "mean" "sd" "2.5%" "25%" "50%" "75%" "97.5%" "n_eff" "R-hat")
     (dotimes (i k)
-     (when (%component-selected-p first-sample i triangle)
-      (let* ((cs (parameter-chains chains i))
-             (pooled (reduce #'append cs))
-             (n (length pooled))
-             (qs (quantiles pooled '(0.025d0 0.25d0 0.5d0 0.75d0 0.975d0)))
-             (m (mean pooled))
-             (sd (sqrt (* (variance pooled) (/ n (- n 1d0)))))
-             (ess (multi-chain-ess cs))
-             (rhat (split-r-hat cs))
-             (name (or (nth (length rows) names) (%component-name first-sample i))))
-        (format stream "~12a ~10,3f ~9,3f ~9,3f ~9,3f ~9,3f ~9,3f ~9,3f ~8,0f ~6,3f~%"
-                name m sd (first qs) (second qs) (third qs) (fourth qs) (fifth qs) ess rhat)
-        (push (list :name name :mean m :sd sd :q025 (first qs) :q25 (second qs)
-                    :q50 (third qs) :q75 (fourth qs) :q975 (fifth qs)
-                    :n-eff ess :r-hat rhat)
-              rows))))
+      (when (%component-selected-p first-sample i triangle)
+        (let* ((cs (parameter-chains chains i))
+               (pooled (reduce #'append cs))
+               (n (length pooled))
+               (qs (quantiles pooled '(0.025d0 0.25d0 0.5d0 0.75d0 0.975d0)))
+               (m (mean pooled))
+               (sd (sqrt (* (variance pooled) (/ n (- n 1d0)))))
+               (ess (multi-chain-ess cs))
+               (rhat (split-r-hat cs))
+               (name (or (nth (length rows) names) (%component-name first-sample i))))
+          (format stream "~12a ~10,3f ~9,3f ~9,3f ~9,3f ~9,3f ~9,3f ~9,3f ~8,0f ~6,3f~%"
+                  name m sd (first qs) (second qs) (third qs) (fourth qs) (fifth qs) ess rhat)
+          (push (list :name name :mean m :sd sd :q025 (first qs) :q25 (second qs)
+                      :q50 (third qs) :q75 (fourth qs) :q975 (fifth qs)
+                      :n-eff ess :r-hat rhat)
+                rows))))
     (nreverse rows)))
 
 (defun summarize-samples (samples &key names (stream t) triangle)
@@ -5199,7 +5199,7 @@ vectors itself."
   (let ((m (reduce #'max xs)))
     (if (= m most-negative-double-float)
         m
-        (+ m (log (reduce #'+ xs :key (lambda (x) (exp (- x m)))))))))
+      (+ m (log (reduce #'+ xs :key (lambda (x) (exp (- x m)))))))))
 
 (defun %variance (v)
   (let* ((n (length v)) (m (/ (reduce #'+ v) n)))
@@ -5213,20 +5213,20 @@ statistics from DOQUERY-CHAINS, or a list of vectors).  Returns a property list:
 :P-WAIC (effective number of parameters), :WAIC (-2 elpd), :SE-ELPD,
 :POINTWISE-ELPD, :N (data) and :DRAWS."
   (multiple-value-bind (ll s n) (%pointwise-matrix source)
-    (let ((elpd (make-array n)) (pw (make-array n)) (lppd-total 0d0))
-      (dotimes (j n)
-        (let* ((col (loop for i below s collect (aref ll i j)))
-               (lppd (- (%logsumexp-seq col) (log (dbl s))))
-               (p (%variance col)))
-          (incf lppd-total lppd)
-          (setf (aref pw j) p (aref elpd j) (- lppd p))))
-      (let ((total (reduce #'+ elpd)))
-        (when (some (lambda (p) (> p 0.4d0)) pw)
-          (warn "WAIC: ~d of ~d data have a posterior variance of the log-likelihood above 0.4, so WAIC may be unreliable; use LOO."
-                (count-if (lambda (p) (> p 0.4d0)) pw) n))
-        (list :elpd-waic total :p-waic (reduce #'+ pw) :waic (* -2d0 total)
-              :se-elpd (sqrt (* n (%variance elpd))) :se-waic (* 2d0 (sqrt (* n (%variance elpd))))
-              :pointwise-elpd elpd :n n :draws s)))))
+                       (let ((elpd (make-array n)) (pw (make-array n)) (lppd-total 0d0))
+                         (dotimes (j n)
+                           (let* ((col (loop for i below s collect (aref ll i j)))
+                                  (lppd (- (%logsumexp-seq col) (log (dbl s))))
+                                  (p (%variance col)))
+                             (incf lppd-total lppd)
+                             (setf (aref pw j) p (aref elpd j) (- lppd p))))
+                         (let ((total (reduce #'+ elpd)))
+                           (when (some (lambda (p) (> p 0.4d0)) pw)
+                             (warn "WAIC: ~d of ~d data have a posterior variance of the log-likelihood above 0.4, so WAIC may be unreliable; use LOO."
+                                   (count-if (lambda (p) (> p 0.4d0)) pw) n))
+                           (list :elpd-waic total :p-waic (reduce #'+ pw) :waic (* -2d0 total)
+                                 :se-elpd (sqrt (* n (%variance elpd))) :se-waic (* 2d0 (sqrt (* n (%variance elpd))))
+                                 :pointwise-elpd elpd :n n :draws s)))))
 
 (defun %gpd-fit (x)
   "Fit the generalised Pareto distribution to the ascending exceedances X by the
@@ -5246,7 +5246,7 @@ NIL if the fit is impossible."
           (setf (aref bs j) b
                 (aref ls j) (if (and ratio (> ratio 0d0))
                                 (* n (- (log ratio) k 1d0))
-                                most-negative-double-float))))
+                              most-negative-double-float))))
       (let* ((lmax (reduce #'max ls))
              (ws (map 'vector (lambda (l) (exp (- l lmax))) ls))
              (tot (reduce #'+ ws))
@@ -5258,7 +5258,7 @@ NIL if the fit is impossible."
 (defun %qgpd (p k sigma)
   (if (< (abs k) 1d-10)
       (* (- sigma) (%log1p (- p)))
-      (* sigma (/ (- (exp (* (- k) (%log1p (- p)))) 1d0) k))))
+    (* sigma (/ (- (exp (* (- k) (%log1p (- p)))) 1d0) k))))
 
 (defun %psis-weights (log-ratios)
   "Pareto-smoothed importance weights for the vector of log importance ratios:
@@ -5274,13 +5274,13 @@ NIL if the fit is impossible."
              (cutoff (aref lr (aref order (- s tail 1))))
              (excess (map 'vector (lambda (i) (- (exp (aref lr i)) (exp cutoff))) tail-ids)))
         (multiple-value-bind (kk sigma) (and (> (- (aref lr (aref tail-ids (1- tail)))
-                                                    (aref lr (aref tail-ids 0))) 1d-12)
+                                                   (aref lr (aref tail-ids 0))) 1d-12)
                                              (%gpd-fit excess))
-          (when kk
-            (setf k kk)
-            (dotimes (j tail)
-              (let ((smoothed (log (+ (%qgpd (/ (- (1+ j) 0.5d0) tail) kk sigma) (exp cutoff)))))
-                (setf (aref lr (aref tail-ids j)) (min smoothed 0d0))))))))
+                             (when kk
+                               (setf k kk)
+                               (dotimes (j tail)
+                                 (let ((smoothed (log (+ (%qgpd (/ (- (1+ j) 0.5d0) tail) kk sigma) (exp cutoff)))))
+                                   (setf (aref lr (aref tail-ids j)) (min smoothed 0d0))))))))
     (let ((norm (%logsumexp-seq lr)))
       (values (map 'vector (lambda (x) (- x norm)) lr) k))))
 
@@ -5292,31 +5292,31 @@ pointwise log-likelihoods (see WAIC for SOURCE).  Returns a property list:
 k above 0.7, for which the estimate is unreliable), :N-WARN (k above 0.5), :N
 and :DRAWS."
   (multiple-value-bind (ll s n) (%pointwise-matrix source)
-    (let ((elpd (make-array n)) (ks (make-array n)) (lppd-total 0d0))
-      (dotimes (j n)
-        (let* ((col (coerce (loop for i below s collect (aref ll i j)) 'vector)))
-          (incf lppd-total (- (%logsumexp-seq col) (log (dbl s))))
-          (multiple-value-bind (lw k) (%psis-weights (map 'vector #'- col))
-            (setf (aref ks j) k
-                  (aref elpd j) (%logsumexp-seq (map 'vector #'+ lw col))))))
-      (let ((total (reduce #'+ elpd)))
-        (when (some (lambda (k) (> k 0.7d0)) ks)
-          (warn "LOO: ~d of ~d Pareto k estimates are above 0.7, so the leave-one-out estimate is unreliable for them; consider a different model or K-fold cross-validation."
-                (count-if (lambda (k) (> k 0.7d0)) ks) n))
-        (list :elpd-loo total :p-loo (- lppd-total total) :looic (* -2d0 total)
-              :se-elpd (sqrt (* n (%variance elpd))) :pointwise-elpd elpd
-              :pareto-k ks :n-bad (count-if (lambda (k) (> k 0.7d0)) ks)
-              :n-warn (count-if (lambda (k) (> k 0.5d0)) ks) :n n :draws s)))))
+                       (let ((elpd (make-array n)) (ks (make-array n)) (lppd-total 0d0))
+                         (dotimes (j n)
+                           (let* ((col (coerce (loop for i below s collect (aref ll i j)) 'vector)))
+                             (incf lppd-total (- (%logsumexp-seq col) (log (dbl s))))
+                             (multiple-value-bind (lw k) (%psis-weights (map 'vector #'- col))
+                                                  (setf (aref ks j) k
+                                                        (aref elpd j) (%logsumexp-seq (map 'vector #'+ lw col))))))
+                         (let ((total (reduce #'+ elpd)))
+                           (when (some (lambda (k) (> k 0.7d0)) ks)
+                             (warn "LOO: ~d of ~d Pareto k estimates are above 0.7, so the leave-one-out estimate is unreliable for them; consider a different model or K-fold cross-validation."
+                                   (count-if (lambda (k) (> k 0.7d0)) ks) n))
+                           (list :elpd-loo total :p-loo (- lppd-total total) :looic (* -2d0 total)
+                                 :se-elpd (sqrt (* n (%variance elpd))) :pointwise-elpd elpd
+                                 :pareto-k ks :n-bad (count-if (lambda (k) (> k 0.7d0)) ks)
+                                 :n-warn (count-if (lambda (k) (> k 0.5d0)) ks) :n n :draws s)))))
 
 (defun %refit-terms (algorithm query args omit-list keys)
   "Run with the data in OMIT-LIST left out; for each, the log of the mean
 likelihood of the datum over the draws, as an alist (index . elpd)."
   (let ((stats (nth-value 1 (apply #'doquery algorithm query args :omit omit-list :pointwise t keys))))
     (multiple-value-bind (ll s) (%pointwise-matrix stats)
-      (mapcar (lambda (j)
-                (cons j (- (%logsumexp-seq (coerce (loop for i below s collect (aref ll i j)) 'vector))
-                           (log (dbl s)))))
-              omit-list))))
+                         (mapcar (lambda (j)
+                                   (cons j (- (%logsumexp-seq (coerce (loop for i below s collect (aref ll i j)) 'vector))
+                                              (log (dbl s)))))
+                                 omit-list))))
 
 (defun %replace-elpd (loo-result elpd)
   "LOO-RESULT with the pointwise elpd ELPD and everything that follows from it."
@@ -5332,7 +5332,7 @@ likelihood of the datum over the draws, as an alist (index . elpd)."
     out))
 
 (defun loo-refit (loo-result algorithm query args &rest keys &key (threshold 0.7d0) groups
-                  &allow-other-keys)
+                             &allow-other-keys)
   "Replace the unreliable terms of a LOO result by exact leave-out terms.
 For every datum whose Pareto k exceeds THRESHOLD (default 0.7) the query is run
 again with that datum left out of the conditioning (DOQUERY :OMIT) and the
@@ -5424,9 +5424,9 @@ and its standard error: (values DIFFERENCE SE).  Positive means A predicts bette
                           (remove-if (lambda (d) (member d (list prize choice)))
                                      doors))))
          (final (ecase strategy
-                  (:stay choice)
-                  (:switch (find-if (lambda (d) (not (member d (list choice opened))))
-                                    doors)))))
+                       (:stay choice)
+                       (:switch (find-if (lambda (d) (not (member d (list choice opened))))
+                                         doors)))))
     (if (eql final prize) :win :lose)))
 
 ;;; Tree growth.  A tree is (:alive h), (:hit h) or :fallen.
@@ -5442,10 +5442,10 @@ and its standard error: (values DIFFERENCE SE).  Positive means A predicts bette
   "One year: a live tree grows (0.9), is hit by lightning (0.04) or falls (0.06)."
   (if (alive-p tree)
       (ecase (sample *fate*)
-        (:grow (list :alive (+ (second tree) (sample *growth*))))
-        (:hit  (list :hit (second tree)))
-        (:fall :fallen))
-      tree))
+             (:grow (list :alive (+ (second tree) (sample *growth*))))
+             (:hit  (list :hit (second tree)))
+             (:fall :fallen))
+    tree))
 
 (defquery grow-years (n tree)
   (dotimes (i n tree)
@@ -5461,8 +5461,8 @@ and its standard error: (values DIFFERENCE SE).  Positive means A predicts bette
   "Two children, (older younger), conditioned on GIVEN."
   (let ((kids (list (sample *child*) (sample *child*))))
     (ecase given
-      (:at-least-one-boy (constrain (member :boy kids)))
-      (:older-is-boy     (constrain (eq (first kids) :boy))))
+           (:at-least-one-boy (constrain (member :boy kids)))
+           (:older-is-boy     (constrain (eq (first kids) :boy))))
     kids))
 
 (defquery disease ()
@@ -5548,7 +5548,7 @@ final state."
                (incf log-z (log-pdf (normal 0 (sqrt s)) (- y m)))
                (setf m (+ m (* k (- y m)))
                      p (* (- 1 k) p)))
-             (when more (incf p (* *sdq* *sdq*))))
+          (when more (incf p (* *sdq* *sdq*))))
     (values m p log-z)))
 
 (defquery ssm-path (ys)
@@ -5572,12 +5572,12 @@ pass."
          (m 0d0) (p (* *sd0* *sd0*)))
     (loop for y in ys for i from 0
           do (when (> i 0) (setf p (+ p (* *sdq* *sdq*))))
-             (setf (aref mp i) m (aref pp i) p)
-             (let* ((s (+ p (* *sdr* *sdr*)))
-                    (k (/ p s)))
-               (setf m (+ m (* k (- y m)))
-                     p (* (- 1 k) p))
-               (setf (aref mf i) m (aref pf i) p)))
+          (setf (aref mp i) m (aref pp i) p)
+          (let* ((s (+ p (* *sdr* *sdr*)))
+                 (k (/ p s)))
+            (setf m (+ m (* k (- y m)))
+                  p (* (- 1 k) p))
+            (setf (aref mf i) m (aref pf i) p)))
     (let ((ms (copy-seq mf)) (ps (copy-seq pf)))
       (loop for i from (- n 2) downto 0
             do (let ((j (/ (aref pf i) (aref pp (1+ i)))))
