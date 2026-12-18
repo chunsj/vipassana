@@ -5639,11 +5639,11 @@ pass."
     (format t "~%Monty Hall: one query, :enumerate and :importance~%")
     (dolist (s '(:stay :switch))
       (multiple-value-bind (d evidence runs) (doquery :enumerate #'monty-hall (list s))
-        (declare (ignore evidence))
-        (format t "~(~7a~) exact P(win) = ~a (~a runs), randomized ~,3f~%"
-                s (prob #'win-p d) runs
-                (float (prob #'win-p (doquery :importance #'monty-hall (list s)
-                                              :samples n))))))
+                           (declare (ignore evidence))
+                           (format t "~(~7a~) exact P(win) = ~a (~a runs), randomized ~,3f~%"
+                                   s (prob #'win-p d) runs
+                                   (float (prob #'win-p (doquery :importance #'monty-hall (list s)
+                                                                 :samples n))))))
     (format t "four doors: stay ~a, switch ~a~%"
             (prob #'win-p (doquery :enumerate #'monty-hall (list :stay '(1 2 3 4))))
             (prob #'win-p (doquery :enumerate #'monty-hall (list :switch '(1 2 3 4)))))
@@ -5657,22 +5657,22 @@ pass."
       (format t "entries per year (merging):           ~{~a~^ ~}~%"
               (mapcar #'length space))
       (multiple-value-bind (d evidence runs)
-          (doquery :enumerate #'grow-years (list 5 start))
-        (declare (ignore evidence))
-        (format t "whole-query replay, 5 years: ~a runs, P(alive) = ~a~%"
-                runs (prob #'alive-p d)))
+                           (doquery :enumerate #'grow-years (list 5 start))
+                           (declare (ignore evidence))
+                           (format t "whole-query replay, 5 years: ~a runs, P(alive) = ~a~%"
+                                   runs (prob #'alive-p d)))
       (let ((d (doquery :importance #'grow-years (list 5 start) :samples 500)))
         (format t "500 randomized runs: ~a distinct outcomes, P(alive) = ~,3f~%"
                 (length d) (float (prob #'alive-p d)))))
 
     (format t "~%Conditioning~%")
     (flet ((both-boys (k) (every (lambda (c) (eq c :boy)) k)))
-      (dolist (g '(:at-least-one-boy :older-is-boy))
-        (format t "P(both boys | ~(~a~)): exact ~a, :importance ~,3f~%"
-                g
-                (prob #'both-boys (doquery :enumerate #'boys (list g)))
-                (float (prob #'both-boys
-                             (doquery :importance #'boys (list g) :samples n))))))
+          (dolist (g '(:at-least-one-boy :older-is-boy))
+            (format t "P(both boys | ~(~a~)): exact ~a, :importance ~,3f~%"
+                    g
+                    (prob #'both-boys (doquery :enumerate #'boys (list g)))
+                    (float (prob #'both-boys
+                                 (doquery :importance #'boys (list g) :samples n))))))
     (format t "P(sick | positive): exact ~a, :importance ~,3f~%"
             (prob #'identity (doquery :enumerate #'disease '()))
             (float (prob #'identity (doquery :importance #'disease '() :samples n))))
@@ -5697,10 +5697,10 @@ pass."
     (dolist (cfg '(("prior moves only (:rw-prob 0)  " 0)
                    ("random-walk moves (default)    " 0.8)))
       (multiple-value-bind (xs stats)
-          (doquery :lmh #'gaussian-mean '((9 8)) :samples n :rw-prob (second cfg))
-        (format t ":lmh ~a mean ~,3f, variance ~,3f, ESS ~,0f of ~a, acceptance ~,2f~%"
-                (first cfg) (mean xs) (variance xs) (effective-sample-size xs) n
-                (getf stats :acceptance))))
+                           (doquery :lmh #'gaussian-mean '((9 8)) :samples n :rw-prob (second cfg))
+                           (format t ":lmh ~a mean ~,3f, variance ~,3f, ESS ~,0f of ~a, acceptance ~,2f~%"
+                                   (first cfg) (mean xs) (variance xs) (effective-sample-size xs) n
+                                   (getf stats :acceptance))))
 
     (format t "~%LMH on models with dependent parameters and variable-size traces~%")
     (let* ((wt (exp (/ -9 4d0))) (wf (exp -1d0)) (pz (/ wt (+ wt wf)))
@@ -5719,29 +5719,29 @@ pass."
     (format t "~%Sequential Monte Carlo: many observations in sequence~%")
     (let ((obs '(:x :x :y :y :y :x :y :y)))
       (multiple-value-bind (d evidence runs) (doquery :enumerate #'hmm (list obs))
-        (multiple-value-bind (ds log-z) (doquery :smc #'hmm (list obs) :particles 1000)
-          (format t "HMM, 8 observations: P(final state = :a) exact ~,4f (~a runs), :smc ~,4f~%"
-                  (float (prob (lambda (s) (eq s :a)) d)) runs
-                  (float (prob (lambda (s) (eq s :a)) ds)))
-          (format t "                      log evidence exact ~,4f, :smc ~,4f~%"
-                  (log (float evidence 1d0)) log-z))))
+                           (multiple-value-bind (ds log-z) (doquery :smc #'hmm (list obs) :particles 1000)
+                                                (format t "HMM, 8 observations: P(final state = :a) exact ~,4f (~a runs), :smc ~,4f~%"
+                                                        (float (prob (lambda (s) (eq s :a)) d)) runs
+                                                        (float (prob (lambda (s) (eq s :a)) ds)))
+                                                (format t "                      log evidence exact ~,4f, :smc ~,4f~%"
+                                                        (log (float evidence 1d0)) log-z))))
     (let ((ys (ssm-data 20)))
       (multiple-value-bind (m p log-z) (kalman ys)
-        (format t "State-space model, 20 observations; final state, exact (Kalman):~%")
-        (format t "  mean ~,4f, variance ~,4f, log evidence ~,3f~%" m p log-z)
-        (flet ((moments (d)
-                 (let ((mu (expect #'identity d)))
-                   (values mu (expect (lambda (x) (expt (- x mu) 2)) d)))))
-          (multiple-value-bind (d lz) (doquery :smc #'ssm (list ys) :particles 1000)
-            (multiple-value-bind (mu var) (moments d)
-              (format t ":smc (1000 particles)  mean ~,4f, variance ~,4f, log evidence ~,3f~%"
-                      mu var lz)))
-          (multiple-value-bind (mu var)
-              (moments (doquery :importance #'ssm (list ys) :samples 20000))
-            (format t ":importance (20000)    mean ~,4f, variance ~,4f~%" mu var))
-          (let ((xs (doquery :lmh #'ssm (list ys) :samples 20000)))
-            (format t ":lmh (20000)           mean ~,4f, variance ~,4f, ESS ~,0f~%"
-                    (mean xs) (variance xs) (effective-sample-size xs))))))
+                           (format t "State-space model, 20 observations; final state, exact (Kalman):~%")
+                           (format t "  mean ~,4f, variance ~,4f, log evidence ~,3f~%" m p log-z)
+                           (flet ((moments (d)
+                                           (let ((mu (expect #'identity d)))
+                                             (values mu (expect (lambda (x) (expt (- x mu) 2)) d)))))
+                                 (multiple-value-bind (d lz) (doquery :smc #'ssm (list ys) :particles 1000)
+                                                      (multiple-value-bind (mu var) (moments d)
+                                                                           (format t ":smc (1000 particles)  mean ~,4f, variance ~,4f, log evidence ~,3f~%"
+                                                                                   mu var lz)))
+                                 (multiple-value-bind (mu var)
+                                                      (moments (doquery :importance #'ssm (list ys) :samples 20000))
+                                                      (format t ":importance (20000)    mean ~,4f, variance ~,4f~%" mu var))
+                                 (let ((xs (doquery :lmh #'ssm (list ys) :samples 20000)))
+                                   (format t ":lmh (20000)           mean ~,4f, variance ~,4f, ESS ~,0f~%"
+                                           (mean xs) (variance xs) (effective-sample-size xs))))))
 
     (format t "~%Particle MCMC: exact in the limit, even with few particles~%")
     (let* ((obs '(:x :x :y :y :y :x :y :y))
@@ -5750,42 +5750,42 @@ pass."
       (format t "HMM, P(final state = :a), exact ~,4f~%" exact)
       (dolist (cfg '((:pimh 20) (:pgibbs 5) (:pgibbs 20)))
         (multiple-value-bind (xs stats)
-            (doquery (first cfg) #'hmm (list obs) :samples 4000 :burn-in 200
-                                                   :particles (second cfg))
-          (format t "  ~(~7a~) with ~2d particles: ~,4f   (~a ~,2f)~%"
-                  (first cfg) (second cfg)
-                  (mean (mapcar (lambda (s) (if (eq s :a) 1d0 0d0)) xs))
-                  (if (eq (first cfg) :pimh) "acceptance" "refresh rate")
-                  (or (getf stats :acceptance) (getf stats :refresh-rate))))))
+                             (doquery (first cfg) #'hmm (list obs) :samples 4000 :burn-in 200
+                                      :particles (second cfg))
+                             (format t "  ~(~7a~) with ~2d particles: ~,4f   (~a ~,2f)~%"
+                                     (first cfg) (second cfg)
+                                     (mean (mapcar (lambda (s) (if (eq s :a) 1d0 0d0)) xs))
+                                     (if (eq (first cfg) :pimh) "acceptance" "refresh rate")
+                                     (or (getf stats :acceptance) (getf stats :refresh-rate))))))
     (let ((ys (ssm-data 20)))
       (multiple-value-bind (ms) (rts-smoother ys)
-        (format t "State-space model, whole path; exact smoothed means of x1, x10, x20: ~{~,3f~^ ~}~%"
-                (list (aref ms 0) (aref ms 9) (aref ms 19)))
-        (flet ((report (label estimates)
-                 (format t "  ~36a ~{~,3f~^ ~}~%" label estimates))
-               (from-dist (d)
-                 (loop for i in '(0 9 19)
-                       collect (expect (lambda (p) (nth i p)) d)))
-               (from-samples (xs)
-                 (loop for i in '(0 9 19)
-                       collect (mean (mapcar (lambda (p) (nth i p)) xs)))))
-          (report ":smc, 1000 particles"
-                  (from-dist (doquery :smc #'ssm-path (list ys) :particles 1000)))
-          (report ":lmh, 20000 samples"
-                  (from-samples (doquery :lmh #'ssm-path (list ys) :samples 20000)))
-          (report ":pimh, 100 particles, 400 runs"
-                  (from-samples (doquery :pimh #'ssm-path (list ys)
-                                         :particles 100 :samples 400 :burn-in 100)))
-          (report ":pgibbs, 50 particles, 400 sweeps"
-                  (from-samples (doquery :pgibbs #'ssm-path (list ys)
-                                         :particles 50 :samples 400 :burn-in 100))))))
+                           (format t "State-space model, whole path; exact smoothed means of x1, x10, x20: ~{~,3f~^ ~}~%"
+                                   (list (aref ms 0) (aref ms 9) (aref ms 19)))
+                           (flet ((report (label estimates)
+                                          (format t "  ~36a ~{~,3f~^ ~}~%" label estimates))
+                                  (from-dist (d)
+                                             (loop for i in '(0 9 19)
+                                                   collect (expect (lambda (p) (nth i p)) d)))
+                                  (from-samples (xs)
+                                                (loop for i in '(0 9 19)
+                                                      collect (mean (mapcar (lambda (p) (nth i p)) xs)))))
+                                 (report ":smc, 1000 particles"
+                                         (from-dist (doquery :smc #'ssm-path (list ys) :particles 1000)))
+                                 (report ":lmh, 20000 samples"
+                                         (from-samples (doquery :lmh #'ssm-path (list ys) :samples 20000)))
+                                 (report ":pimh, 100 particles, 400 runs"
+                                         (from-samples (doquery :pimh #'ssm-path (list ys)
+                                                                :particles 100 :samples 400 :burn-in 100)))
+                                 (report ":pgibbs, 50 particles, 400 sweeps"
+                                         (from-samples (doquery :pgibbs #'ssm-path (list ys)
+                                                                :particles 50 :samples 400 :burn-in 100))))))
 
     (format t "~%Bayesian data analysis~%")
     (let* ((grid (loop for k below 1000 collect (/ (+ k 0.5d0) 1000)))
            (d (doquery :enumerate #'placenta-previa (list grid 437 543))))
       (multiple-value-bind (lo hi) (dist-interval d 0.95)
-        (format t "placenta previa, grid posterior: mean ~,4f, 95% interval [~,4f, ~,4f]~%"
-                (expect #'identity d) lo hi))
+                           (format t "placenta previa, grid posterior: mean ~,4f, 95% interval [~,4f, ~,4f]~%"
+                                   (expect #'identity d) lo hi))
       (format t "  exact Beta(438, 544): mean 0.4460, 95% interval [0.4151, 0.4772]~%"))
     (format t "same model, Beta(1,1) prior and binomial likelihood, :lmh (20000 samples):")
     (summarize-samples (doquery :lmh #'beta-binomial '(980 437) :samples 20000)
@@ -5795,8 +5795,3 @@ pass."
                                       :chains 4 :samples 20000 :burn-in 2000)
                       :names '("mu" "tau" "theta1" "theta2" "theta3" "theta4"
                                "theta5" "theta6" "theta7" "theta8"))))
-
-;;; Loading this file runs the examples above.  To load it quietly, as a library,
-;;; evaluate (push :vipassana-quiet *features*) first.
-;;#-vipassana-quiet
-;;(run-examples)
