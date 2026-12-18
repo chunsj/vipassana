@@ -5799,5 +5799,4 @@ pass."
 ;;; Loading this file runs the examples above.  To load it quietly, as a library,
 ;;; evaluate (push :vipassana-quiet *features*) first.
 ;;#-vipassana-quiet
-
 ;;(run-examples)
