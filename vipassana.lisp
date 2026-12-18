@@ -2679,13 +2679,38 @@ are the same on every gradient evaluation, so the constant is worked out once.")
                (nv (if (%vec-arg-p ns) (%vec-values ns) nil))
                (const (%binomial-const ns ns-raw nv z n x)))
           (unless const (return-from log-pdf nil))
+          (when (%vec-impossible-p z (if (%vec-arg-p p) (%vec-values p) (float (%val p) 1d0)) (or nv (float ns 1d0))) (return-from log-pdf nil))
+          (when (%vec-boundary-p p)
+            (return-from log-pdf
+              (+ const (loop for i below n
+                             for zi = (aref z i) for ni = (if nv (aref nv i) (float ns 1d0))
+                             for pi- = (if (%vec-arg-p p) (aref (%vec-values p) i) (float (%val p) 1d0))
+                             sum (+ (if (> zi 0d0) (* zi (log pi-)) 0d0) (if (< zi ni) (* (- ni zi) (log (- 1d0 pi-))) 0d0))))))
           (let ((nz (if nv ($- nv z) ($- (float ns 1d0) z))))
             ($+ const ($sum ($+ ($* z ($log p)) ($* nz ($log ($- 1d0 p))))))))))))
+
+(defun %vec-impossible-p (z p trials)
+  "True if, for some i, the binomial/flip probability P[i] (a number or vector) is outside
+(0, 1) and the data Z[i] out of TRIALS needs it to be (z > 0 needs p > 0, z < trials needs p < 1)."
+  (dotimes (i (length z) nil)
+    (let ((pi- (if (arrayp p) (aref p i) p)) (zi (aref z i)))
+      (when (or (and (> zi 0d0) (<= pi- 0d0)) (and (< zi (if (arrayp trials) (aref trials i) trials)) (>= pi- 1d0)) (/= pi- pi-)) (return t)))))
+
+(defun %vec-boundary-p (p)
+  "True if some value of P (a vector, vector node or number) is 0 or 1 (or outside)."
+  (let ((v (if (%vec-arg-p p) (%vec-values p) (float (%val p) 1d0))))
+    (if (arrayp v) (some (lambda (e) (or (<= e 0d0) (>= e 1d0))) v) (or (<= v 0d0) (>= v 1d0)))))
 
 (defmethod log-pdf ((d flip-vec-dist) x)
   (let ((x (%vec-observed d x)))
     (when x
       (let ((z (%vec-values x)) (p (first (vd-params d))))
+        ;; zero density, as for a scalar FLIP, if some observation has probability 0
+        (when (%vec-impossible-p z (%vec-values p) 1d0) (return-from log-pdf nil))
+        (when (%vec-boundary-p p)       ; consistent data at p = 0 or 1: the terms with z = 0 and p = 0 vanish
+          (return-from log-pdf
+            (loop for zi across z for pi- across (%vec-values p)
+                  sum (cond ((and (= zi 1d0) (> pi- 0d0)) (log pi-)) ((and (= zi 0d0) (< pi- 1d0)) (log (- 1d0 pi-))) (t 0d0)))))
         ($sum ($+ ($* z ($log p)) ($* ($- 1d0 z) ($log ($- 1d0 p)))))))))
 
 (defmethod log-pdf ((d poisson-vec-dist) x)
@@ -2809,7 +2834,7 @@ a covariance factor with (MVN-FROM-CHOLESKY mean ($MATMUL ($DIAG sds) L))."
                                          ($- ($* ($- ($* 2 b) 1) (log 2d0)))
                                          ($- (log-beta b b))
                                          ($- ($log s))))
-                         (setf cum ($+ cum ($* (aref l i j) (aref l i j))))))))) 
+                         (setf cum ($+ cum ($* (aref l i j) (aref l i j)))))))))
         total))))
 
 ;; Wishart and inverse-Wishart distributions of symmetric positive-definite
@@ -5774,4 +5799,5 @@ pass."
 ;;; Loading this file runs the examples above.  To load it quietly, as a library,
 ;;; evaluate (push :vipassana-quiet *features*) first.
 ;;#-vipassana-quiet
+
 ;;(run-examples)
