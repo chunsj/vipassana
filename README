@@ -63,13 +63,6 @@ Worked examples using the library, covering *Think Bayes*, *Bayesian Data Analys
 (Gelman et al.) and *Doing Bayesian Data Analysis* (Kruschke), live in separate files
 (vp-tb-examples.lisp, vp-bda-examples.lisp, vp-dbda-examples.lisp).
 
-Tests
------
-
-Each test file is a stand-alone script that prints failures: 0 when it passes:
-
-sbcl --script test1.lisp
-
 License
 -------
 
