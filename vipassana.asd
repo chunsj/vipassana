@@ -6,5 +6,4 @@
   :license "GPL3"
   :description "my probabilistic programming utilities"
   :long-description "my probabilistic programming utilities built using claude"
-  :depends-on ()
   :components ((:file "vipassana")))

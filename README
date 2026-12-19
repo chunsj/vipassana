@@ -18,6 +18,8 @@ Put the repository where ASDF can find it (for example ~/common-lisp/ or
 (ql:quickload :vipassana)
 
 The package is vipassana, with the nickname vp.
+Loading the library prints nothing. The example models live in basic-examples.lisp (package vipassana-examples);
+after loading it, (vipassana-examples:run-examples) runs them all.
 
 Example
 -------
@@ -53,6 +55,20 @@ What is in it
   for fast array code.
 - **Diagnostics and model comparison**: summarize-chains, effective-sample-size,
   hpd-interval, waic, loo, loo-refit, kfold, elpd-difference.
+
+Examples from books
+-------------------
+
+Worked examples using the library, covering *Think Bayes*, *Bayesian Data Analysis*
+(Gelman et al.) and *Doing Bayesian Data Analysis* (Kruschke), live in separate files
+(vp-tb-examples.lisp, vp-bda-examples.lisp, vp-dbda-examples.lisp).
+
+Tests
+-----
+
+Each test file is a stand-alone script that prints failures: 0 when it passes:
+
+sbcl --script test1.lisp
 
 License
 -------
