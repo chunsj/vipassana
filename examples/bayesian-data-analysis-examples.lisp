@@ -1,4 +1,4 @@
-;;;; vipassana-bda-examples.lisp
+;;;; bayesian-data-analysis-examples.lisp
 ;;;; Standalone Common Lisp tutorial & BDA3 examples companion file updated
 ;;;; for #:vipassana (nickname #:vp).
 

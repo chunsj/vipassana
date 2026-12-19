@@ -1,4 +1,4 @@
-;;;; vipassana-think-bayes-examples.lisp
+;;;; think-bayes-examples.lisp
 ;;;; Standalone Common Lisp examples & runner for Allen B. Downey's
 ;;;; *Think Bayes* (2nd ed.), updated for #:vipassana (nickname #:vp).
 

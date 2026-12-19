@@ -1,10 +1,10 @@
-;;;; vp-dbda-examples.lisp
+;;;; doing-bayesian-data-analysis-examples.lisp
 ;;;; Examples from "Doing Bayesian Data Analysis" (Kruschke, 2nd ed.) written
 ;;;; with #:vipassana.  The data are the book's own files (from the book's web
 ;;;; site), read from the directory dbda-data/ next to this file.
 ;;;;
-;;;;   (load "vipassana.lisp")
-;;;;   (load "vp-dbda-examples.lisp")
+;;;;   (load "vipassana.lisp")                 ; or (asdf:load-system :vipassana)
+;;;;   (load "examples/doing-bayesian-data-analysis-examples.lisp")
 ;;;;   (vipassana-dbda:run-all)            ; everything, a few minutes
 ;;;;   (vipassana-dbda:ch09-therapeutic-touch)  ; or one example at a time
 ;;;;
@@ -32,9 +32,33 @@
 ;;; ------------------------------------------------------------------
 ;;; Reading the data
 
-(defvar *data-directory*
-  (merge-pathnames "dbda-data/" (or *load-pathname* *default-pathname-defaults*))
-  "Where the book's csv files are.")
+;;; The data directory is found when it is first needed: next to this file when the
+;;; file is loaded or compiled as a file, otherwise (for instance when a form is
+;;; evaluated from an editor buffer) relative to the current directory.  Set
+;;; *DATA-DIRECTORY* to override.
+
+(defparameter *source-file* #.(or *compile-file-truename* *load-truename*)
+  "The file this code came from, NIL when it was evaluated without one.")
+
+(defvar *data-directory* nil
+  "Where the book's csv files are (dbda-data/).  NIL means: look for it.")
+
+(defun %locate-data-directory ()
+  (let* ((here (and *source-file*
+                    (make-pathname :name nil :type nil :version nil :defaults *source-file*)))
+         (cwd *default-pathname-defaults*))
+    (or (loop for base in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
+              for dir = (merge-pathnames "dbda-data/" base)
+              when (probe-file (merge-pathnames "z15N50.csv" dir))
+                return dir)
+        (error "Cannot find the directory dbda-data/ (the book's csv files). ~
+                Set vipassana-dbda::*DATA-DIRECTORY* to it, for example ~
+                (setf vipassana-dbda::*data-directory* #p\"/path/to/dbda-data/\")."))))
+
+(defun data-file (name)
+  "The pathname of the data file NAME."
+  (merge-pathnames name (or *data-directory*
+                            (setf *data-directory* (%locate-data-directory)))))
 
 (defun %split-csv-line (line)
   "The fields of one csv LINE; double quotes group, a doubled quote is a quote."
@@ -79,7 +103,7 @@ is involved, so a data file cannot run code."
   "The csv file NAME (in *DATA-DIRECTORY*) as (values header rows).  HEADER is a
 list of column names; each row is a list of fields, numbers where the field is
 one and strings otherwise."
-  (with-open-file (in (merge-pathnames name *data-directory*))
+  (with-open-file (in (data-file name))
     (let ((header (%split-csv-line (read-line in))))
       (values header
               (loop for line = (read-line in nil) while line

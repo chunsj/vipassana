@@ -1,0 +1,20 @@
+;;;; tests/08-lkj-cholesky-layout.lisp -- stand-alone script; prints "failures: 0" when it passes.
+;;;; Run it with  sbcl --script tests/08-lkj-cholesky-layout.lisp  or all of them with tests/run-tests.lisp.
+;;;; It defines helpers in the VIPASSANA package, so do not load several tests into one image.
+(load (merge-pathnames "support.lisp" #.(or *compile-file-truename* *load-truename*)))
+(vp-load-library)
+(in-package :vipassana)
+(defvar *fails* 0)
+(defun check (name ok &optional detail) (unless ok (incf *fails*)) (format t "~:[FAIL~;ok  ~] ~a~@[  ~a~]~%" ok name detail))
+(setf *random-state* (sb-ext:seed-random-state 5))
+(defquery lkj3 () (sample (lkj-cholesky 3 2d0)))
+(let* ((s (doquery :hmc #'lkj3 nil :samples 800 :burn-in 400))
+       (rows (summarize-samples s :stream nil))
+       (low (summarize-samples s :stream nil :triangle :lower)))
+  (check "matrix rows" (= (length rows) 9))
+  (check "lower rows" (= (length low) 6) (length low))
+  (check "names" (equal (getf (second low) :name) "[1,0]") (getf (second low) :name))
+  (check "L[0,0] = 1 constant" (< (abs (- (getf (first low) :mean) 1)) 1d-9))
+  (let ((m11 (getf (third low) :mean)))
+    (check "E[L11] plausible" (< 0.8 m11 1d0) m11)))
+(format t "failures: ~d~%" *fails*)

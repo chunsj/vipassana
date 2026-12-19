@@ -1,0 +1,31 @@
+;;;; tests/10-invalid-covariances.lisp -- stand-alone script; prints "failures: 0" when it passes.
+;;;; Run it with  sbcl --script tests/10-invalid-covariances.lisp  or all of them with tests/run-tests.lisp.
+;;;; It defines helpers in the VIPASSANA package, so do not load several tests into one image.
+(load (merge-pathnames "support.lisp" #.(or *compile-file-truename* *load-truename*)))
+(vp-load-library)
+(in-package :vipassana)
+(defvar *fails* 0)
+(defun check (name ok &optional detail) (unless ok (incf *fails*)) (format t "~:[FAIL~;ok  ~] ~a~@[  ~a~]~%" ok name detail))
+(defun avg (xs f) (/ (reduce #'+ xs :key f) (length xs)))
+(defun m (rows) (make-array (list (length rows) (length (first rows))) :initial-contents rows))
+(setf *random-state* (sb-ext:seed-random-state 23))
+;; rho ~ uniform(-1.5,1.5): covariance [[1 rho][rho 1]] is invalid for |rho| >= 1
+(defvar *obs* '(#(0.9d0 0.7d0) #(-0.4d0 -0.5d0) #(1.1d0 0.6d0) #(0.2d0 0.4d0)))
+(defquery bad-cov ()
+  (let ((rho (sample (uniform-continuous -1.5d0 1.5d0))))
+    (dolist (y *obs*) (observe (mvn #(0d0 0d0) (m (list (list 1d0 rho) (list rho 1d0)))) y))
+    rho))
+(let* ((is (doquery :importance #'bad-cov nil :samples 40000))
+       (ref (let ((num 0d0) (den 0d0)) (loop for r from -0.99875d0 below 1d0 by 0.0025d0
+                  do (let ((w (exp (reduce #'+ *obs* :key (lambda (y) (log-pdf (mvn #(0d0 0d0) (m (list (list 1d0 r) (list r 1d0)))) y))))))
+                       (incf num (* w r)) (incf den w))) (/ num den))))
+  (format t "grid E[rho] = ~,4f~%" ref)
+  (check "importance survives invalid covariances" (< (abs (- (let ((z (reduce #'+ is :key #'cdr))) (/ (reduce #'+ is :key (lambda (e) (* (car e) (cdr e)))) z)) ref)) 0.04) (let ((z (reduce #'+ is :key #'cdr))) (/ (reduce #'+ is :key (lambda (e) (* (car e) (cdr e)))) z)))
+  (let* ((d (doquery :smc #'bad-cov nil :particles 4000))
+         (e (reduce #'+ d :key (lambda (e) (* (car e) (cdr e))))))
+    (check "SMC survives invalid covariances" (< (abs (- e ref)) 0.05) e))
+  (let ((s (doquery :pimh #'bad-cov nil :samples 1500 :burn-in 100 :particles 200)))
+    (check "PIMH survives" (< (abs (- (avg s #'identity) ref)) 0.07) (avg s #'identity)))
+  (let ((s (doquery :pgibbs #'bad-cov nil :samples 1500 :burn-in 100 :particles 200)))
+    (check "PGibbs survives" (< (abs (- (avg s #'identity) ref)) 0.07) (avg s #'identity))))
+(format t "failures: ~d~%" *fails*)

@@ -1,4 +1,4 @@
-;;;; vp-bmh-examples.lisp
+;;;; bayesian-methods-for-hackers-examples.lisp
 ;;;; Examples from "Bayesian Methods for Hackers: Probabilistic Programming and
 ;;;; Bayesian Inference" (Davidson-Pilon) written with #:vipassana.  The data
 ;;;; are the book's own files (github.com/CamDavidsonPilon/Probabilistic-
@@ -6,8 +6,8 @@
 ;;;; the directory bmh-data/ next to this file.  Where the book simulates its
 ;;;; data the examples do the same, with a fixed seed.
 ;;;;
-;;;;   (load "vipassana.lisp")
-;;;;   (load "vp-bmh-examples.lisp")
+;;;;   (load "vipassana.lisp")                 ; or (asdf:load-system :vipassana)
+;;;;   (load "examples/bayesian-methods-for-hackers-examples.lisp")
 ;;;;   (vipassana-bmh:run-all)               ; everything
 ;;;;   (vipassana-bmh:ch01-sms-changepoint)  ; or one example at a time
 ;;;;
@@ -28,9 +28,33 @@
 
 (in-package #:vipassana-bmh)
 
-(defvar *data-directory*
-  (merge-pathnames "bmh-data/" (or *load-pathname* *default-pathname-defaults*))
-  "Where the book's data files are.")
+;;; The data directory is found when it is first needed: next to this file when the
+;;; file is loaded or compiled as a file, otherwise (for instance when a form is
+;;; evaluated from an editor buffer) relative to the current directory.  Set
+;;; *DATA-DIRECTORY* to override.
+
+(defparameter *source-file* #.(or *compile-file-truename* *load-truename*)
+  "The file this code came from, NIL when it was evaluated without one.")
+
+(defvar *data-directory* nil
+  "Where the book's data files are (bmh-data/).  NIL means: look for it.")
+
+(defun %locate-data-directory ()
+  (let* ((here (and *source-file*
+                    (make-pathname :name nil :type nil :version nil :defaults *source-file*)))
+         (cwd *default-pathname-defaults*))
+    (or (loop for base in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
+              for dir = (merge-pathnames "bmh-data/" base)
+              when (probe-file (merge-pathnames "txtdata.csv" dir))
+                return dir)
+        (error "Cannot find the directory bmh-data/ (the book's data files). ~
+                Set vipassana-bmh::*DATA-DIRECTORY* to it, for example ~
+                (setf vipassana-bmh::*data-directory* #p\"/path/to/bmh-data/\")."))))
+
+(defun data-file (name)
+  "The pathname of the data file NAME."
+  (merge-pathnames name (or *data-directory*
+                            (setf *data-directory* (%locate-data-directory)))))
 
 (defun %split-csv-line (line)
   "The fields of one csv LINE; double quotes group, a doubled quote is a quote."
@@ -75,7 +99,7 @@ is involved, so a data file cannot run code."
   "The csv file NAME (in *DATA-DIRECTORY*) as (values header rows).  HEADER is a
 list of column names; each row is a list of fields, numbers where the field is
 one and strings otherwise."
-  (with-open-file (in (merge-pathnames name *data-directory*))
+  (with-open-file (in (data-file name))
     (let ((header (%split-csv-line (read-line in))))
       (values header
               (loop for line = (read-line in nil) while line
@@ -131,7 +155,7 @@ one and strings otherwise."
 
 (defun %read-numbers (name)
   "The numbers in the headerless one-column file NAME (in *DATA-DIRECTORY*)."
-  (with-open-file (in (merge-pathnames name *data-directory*))
+  (with-open-file (in (data-file name))
     (loop for line = (read-line in nil) while line
           for v = (%parse-number line) when v collect v)))
 
@@ -297,7 +321,7 @@ flips gives this binomial exactly (the book's model has the flips as 200 latent 
 
 (defun %challenger-data ()
   "(values temperatures damage) of the 23 launches whose damage is recorded."
-  (with-open-file (in (merge-pathnames "challenger_data.csv" *data-directory*))
+  (with-open-file (in (data-file "challenger_data.csv"))
     (read-line in)
     (let ((temps '()) (dmg '()))
       (loop for line = (read-line in nil) while line

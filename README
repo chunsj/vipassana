@@ -56,12 +56,57 @@ What is in it
 - **Diagnostics and model comparison**: summarize-chains, effective-sample-size,
   hpd-interval, waic, loo, loo-refit, kfold, elpd-difference.
 
-Examples from books
--------------------
+Examples
+--------
 
-Worked examples using the library, covering *Think Bayes*, *Bayesian Data Analysis*
-(Gelman et al.) and *Doing Bayesian Data Analysis* (Kruschke), live in separate files
-(vp-tb-examples.lisp, vp-bda-examples.lisp, vp-dbda-examples.lisp).
+The example files are in examples/. They are plain files to load into a running
+Lisp (for instance from an Emacs REPL); they are not part of the ASDF system.
+Load the library first, then the file, then call its entry point:
+
+(asdf:load-system :vipassana)
+(load "examples/basic-examples.lisp")
+(vipassana-examples:run-examples)
+
+- basic-examples.lisp: the paper's examples (dice, marbles, Monty Hall, tree growth),
+  conditioning, an HMM and a state-space model, placenta previa, the eight schools.
+  Package vipassana-examples, entry point run-examples.
+- think-bayes-examples.lisp: Think Bayes (Downey). Package vipassana-think-bayes.
+  Loading this file runs all of its examples.
+- bayesian-data-analysis-examples.lisp: Bayesian Data Analysis (Gelman et al.).
+  Package vipassana-bda-tutorial, entry point run-all-bda-tutorial.
+- doing-bayesian-data-analysis-examples.lisp: Doing Bayesian Data Analysis
+  (Kruschke), data in examples/dbda-data/. Package vipassana-dbda, entry point
+  run-all, or one function per chapter.
+- bayesian-methods-for-hackers-examples.lisp: Bayesian Methods for Hackers
+  (Davidson-Pilon), data in examples/bmh-data/. Package vipassana-bmh, entry point
+  run-all, or one function per chapter.
+
+The two files that read data find their data directory next to the example file
+(when the file is loaded or compiled as a file), or else relative to the current
+directory or its examples/ subdirectory, which in Emacs is the directory of the
+current buffer. If that fails, set the directory yourself, for example
+(setf vipassana-dbda::*data-directory* #p"/path/to/examples/dbda-data/").
+
+Tests
+-----
+
+tests/ has 18 stand-alone scripts, each printing "failures: 0" when it passes, and a
+runner that starts each one in a fresh SBCL and prints one line per script:
+
+sbcl --script tests/run-tests.lisp            ; all of them, a few minutes
+sbcl --script tests/run-tests.lisp 3 11       ; only tests 3 and 11
+
+or from the REPL, (load "tests/run-tests.lisp"), which runs them all, and then
+(vipassana-tests:run '(3 11)) for some of them. The runner exits with status 1 if any
+test fails. A single test can be run with sbcl --script tests/03-hmc-basics.lisp.
+The tests define helper functions in the vipassana package, so do not load several
+of them into the same image. Tests 3, 5 and 11 use the eight-schools model from
+examples/basic-examples.lisp.
+
+Documentation
+-------------
+
+docs/vipassana-reference.pdf is the reference manual.
 
 License
 -------
