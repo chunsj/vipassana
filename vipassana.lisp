@@ -2194,7 +2194,9 @@ multiplier that :LMH adapts during burn-in.")
   (when (and (integerp k) (<= 0 k (trials d)))
     (let ((n (trials d)) (p (p d)))
       (unless (or (and (> k 0) ($<= p 0)) (and (< k n) ($>= p 1)))
-        ($+ (log (dbl (binomial-coefficient n k)))
+        ($+ (if (<= n 1000)
+                (log (dbl (binomial-coefficient n k)))   ; exact; C(1000,500) still fits a double
+                (log-choose n k))                        ; larger n: the coefficient would overflow
             (if (> k 0) ($* k ($log (dbl p))) 0d0)
             (if (< k n) ($* (- n k) ($log1p ($- (dbl p)))) 0d0))))))
 

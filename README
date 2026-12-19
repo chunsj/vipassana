@@ -67,6 +67,10 @@ Load the library first, then the file, then call its entry point:
 (load "examples/basic-examples.lisp")
 (vipassana-examples:run-examples)
 
+- tutorial.lisp: a single-file, step-by-step tutorial for SLIME or SLY, from distributions
+  and exact inference to NUTS, hierarchical models, model comparison, SMC and
+  multivariate models. Start here. Package vipassana-tutorial; load it with C-c C-k and
+  evaluate the examples one at a time.
 - basic-examples.lisp: the paper's examples (dice, marbles, Monty Hall, tree growth),
   conditioning, an HMM and a state-space model, placenta previa, the eight schools.
   Package vipassana-examples, entry point run-examples.

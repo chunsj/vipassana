@@ -41,6 +41,16 @@
   (chkp "flip p, true" (flip p) 0.3d0 t)
   (chkp "flip p, false" (flip p) 0.3d0 nil)
   (chkp "mvn mean[0] via vector" (mvn (vector p 0d0) ($matrix '((2 .5) (.5 1)))) 0.3d0 (vector 1d0 .5d0)))
+(check "binomial with large n is finite and matches log-choose (C(5000,1500) overflows a double)"
+       (let ((lp (log-pdf (binomial 5000 0.3d0) 1500)))
+         (and lp (< (abs (- lp (+ (log-choose 5000 1500) (* 1500 (log 0.3d0)) (* 3500 (log 0.7d0))))) 1d-9)
+              (< -5 lp -4))))
+(check "binomial log-pdf is continuous in n across the switch to log-choose"
+       (< (abs (- (- (log-pdf (binomial 1001 0.3d0) 300) (log-pdf (binomial 1000 0.3d0) 300))
+                  (+ (- (log-choose 1001 300) (log-choose 1000 300)) (log 0.7d0)
+                     ;; the extra trial is a failure: one more factor (1-p), and C changes
+                     0d0)))
+             1d-9))
 (check "binomial log-pdf unchanged" (< (abs (- (log-pdf (binomial 10 .3d0) 3) (log (* 120 (expt .3d0 3) (expt .7d0 7))))) 1d-13))
 (check "binomial p=0, k=0 is log 1" (zerop (log-pdf (binomial 5 0d0) 0)))
 (check "binomial p=0, k>0 is impossible" (null (log-pdf (binomial 5 0d0) 2)))
