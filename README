@@ -49,7 +49,8 @@ What is in it
   Wishart, mixtures, Gaussian processes, and others.
 - **Inference** (doquery algorithm argument): :nuts, :hmc, :lmh, :gibbs (with
   conjugate updates), :smc, :tsmc (tempered SMC, returns the log evidence),
-  :pimh, :pgibbs, :importance.
+  :pimh, :pgibbs, :importance, and :advi (variational inference, mean-field or
+  full-rank; INIT-FROM :ADVI starts :nuts and :hmc from a fit).
 - **Automatic differentiation**: reverse-mode AD with $-prefixed operations ($+, $*,
   $exp, $matvec, $solve, $cholesky, $gather, and so on), including vector nodes
   for fast array code.
@@ -68,8 +69,8 @@ Load the library first, then the file, then call its entry point:
 (vipassana-examples:run-examples)
 
 - tutorial.lisp: a single-file, step-by-step tutorial for SLIME or SLY, from distributions
-  and exact inference to NUTS, hierarchical models, model comparison, SMC and
-  multivariate models. Start here. Package vipassana-tutorial; load it with C-c C-k and
+  and exact inference to NUTS, hierarchical models, model comparison, SMC,
+  multivariate models and variational inference. Start here. Package vipassana-tutorial; load it with C-c C-k and
   evaluate the examples one at a time.
 - basic-examples.lisp: the paper's examples (dice, marbles, Monty Hall, tree growth),
   conditioning, an HMM and a state-space model, placenta previa, the eight schools.
@@ -94,7 +95,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 18 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 19 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes

@@ -45,7 +45,8 @@
 ;;;;   12. Sequences: HMM, state-space model, SMC and particle MCMC
 ;;;;   13. How much does the data support a model?  Evidence from SMC
 ;;;;   14. Multivariate models: correlations and covariances
-;;;;   15. Where to go next
+;;;;   15. Variational inference: a fast approximation, and its limits
+;;;;   16. Where to go next
 ;;;;
 ;;;; Requirements: SBCL, and the Vipassana library (vipassana.lisp, or the
 ;;;; ASDF system :vipassana).  Nothing else.
@@ -1292,7 +1293,135 @@ state.  The textbook Kalman filter for a random walk."
 ;;; process priors for curves), MIXTURE with MVN components.
 
 ;;; ==================================================================
-;;; LESSON 15.  Where to go next
+;;; LESSON 15.  Variational inference: a fast approximation, and its limits
+;;; ==================================================================
+;;;
+;;; Every algorithm so far draws samples that, given time, follow the true
+;;; posterior.  VARIATIONAL INFERENCE does something else: it picks a simple
+;;; family of distributions (here a Gaussian on the unconstrained scale that
+;;; NUTS also uses) and OPTIMISES it to be as close to the posterior as it can.
+;;; "Close" means a large ELBO, the evidence lower bound, which is also a lower
+;;; bound on the log evidence of Lesson 13.  The gradients come from the same
+;;; automatic differentiation that NUTS uses, so the model is unchanged and
+;;; only the first word of DOQUERY changes:  :ADVI.
+;;;
+;;; The trade: much faster on big problems, but the answer is only as good as
+;;; the family, and nothing tells you when it is wrong.  Expect the spread to be
+;;; too small.  Use it to get an idea fast, to start NUTS, or when the model is
+;;; too big to sample; use NUTS when the answer matters.
+
+(try
+  ;; The heights of Lesson 6.  Compare with the NUTS rows: mu comes out about
+  ;; 172.27 +- 1.42 against 172.28 +- 1.50, sigma 9.39 +- 1.03 against 9.32 +-
+  ;; 1.10.  ADVI returns SAMPLES draws from the fitted Gaussian, so every
+  ;; function you know (SUMMARIZE-SAMPLES, PROB, EXPECT ...) works.  The n_eff
+  ;; and R-hat columns are meaningless here: the draws are independent by
+  ;; construction, and say nothing about how close the Gaussian is to the
+  ;; posterior.
+  (seed 15)
+  (summarize-samples (doquery :advi #'normal-model (list *heights*) :samples 4000)
+                     :names '("mu" "sigma"))
+  (summarize-samples (doquery :nuts #'normal-model (list *heights*) :samples 4000 :burn-in 1000)
+                     :names '("mu" "sigma")))
+
+;;; The statistics say how the fit went: :ELBO is the final estimate, and
+;;; :ELBO-TRACE is a vector of noisy estimates along the way (a fit that is
+;;; still climbing at the end needs more :ITERATIONS).  :MU and :SD describe the
+;;; fitted Gaussian on the unconstrained scale (sigma lives on a log scale).
+
+(try
+  (seed 15)
+  (let ((stats (nth-value 1 (doquery :advi #'normal-model (list *heights*) :samples 10))))
+    (list :elbo (getf stats :elbo)
+          :elbo-trace-end (subseq (getf stats :elbo-trace)
+                                  (- (length (getf stats :elbo-trace)) 3))
+          :learning-rate (getf stats :learning-rate)
+          :gradient (getf stats :gradient))))
+
+;;; WHAT IT GETS WRONG.  A mean-field Gaussian treats the coordinates as
+;;; independent.  Take two quantities that the data say are strongly
+;;; correlated (0.9) and compare :MEAN-FIELD with :FULL-RANK, which also fits
+;;; the correlations:
+
+(defquery correlated-target (y)
+  (let ((mu (sample (iid (normal 0 10) 2))))
+    (observe (mvn mu ($matrix '((1d0 0.9d0) (0.9d0 1d0)))) y)
+    mu))
+
+(defparameter *target-y* (vector 1d0 2d0))
+
+(defun %correlation (xs ys)
+  (let ((mx (mean xs)) (my (mean ys)))
+    (/ (mean (mapcar (lambda (x y) (* (- x mx) (- y my))) xs ys))
+       (sqrt (* (variance xs) (variance ys))))))
+
+(try
+  ;; The true posterior has sd about 1.0 for both and correlation 0.9.
+  ;; Mean-field reports independence and an sd of about 0.43: confident and
+  ;; wrong.  Full-rank recovers both, and its ELBO is higher.
+  (seed 15)
+  (dolist (family '(:mean-field :full-rank))
+    (multiple-value-bind (s stats)
+        (doquery :advi #'correlated-target (list *target-y*) :samples 4000
+                                                              :family family :iterations 3000)
+      (let ((a (mapcar (lambda (v) (aref v 0)) s))
+            (b (mapcar (lambda (v) (aref v 1)) s)))
+        (format t "~&~12a sd ~,2f ~,2f  correlation ~5,2f  ELBO ~,2f~%"
+                family (sqrt (variance a)) (sqrt (variance b)) (%correlation a b)
+                (getf stats :elbo))))))
+
+;;; The same problem, with something that matters: the eight schools of
+;;; Lesson 8.  Here the posterior for tau, the spread between schools, comes out
+;;; too tight at both ends: with seed 15 the 2.5% and 97.5% quantiles are about
+;;; 0.55 and 8.2 for mean-field, 0.58 and 9.0 for full-rank and 0.18 and 11.6 for
+;;; NUTS, and the means are 2.6, 2.9 and 3.6.
+
+(try
+  (seed 15)
+  (flet ((tau-summary (samples)
+           (let ((tau (mapcar #'second samples)))
+             (list :mean (mean tau) :q2.5% (quantile tau 0.025d0) :q97.5% (quantile tau 0.975d0)))))
+    (list :advi-mean-field
+          (tau-summary (doquery :advi #'schools-noncentred (list *schools-y* *schools-s*)
+                                :samples 4000))
+          :advi-full-rank
+          (tau-summary (doquery :advi #'schools-noncentred (list *schools-y* *schools-s*)
+                                :samples 4000 :family :full-rank))
+          :nuts
+          (tau-summary (doquery :nuts #'schools-noncentred (list *schools-y* *schools-s*)
+                                :samples 4000 :burn-in 1000)))))
+
+;;; Why too narrow?  The fit minimises KL(q || p), which punishes q for putting
+;;; mass where the posterior has none much more than for missing part of the
+;;; posterior.  So q avoids the tails, and the tails (small tau here) are what
+;;; you cared about.  The ELBO cannot warn you: it can be high and the fit still
+;;; wrong.  If two fits of the same model (different seeds or families) disagree,
+;;; trust neither.
+;;;
+;;; Things ADVI will not do: a model with a DISCRETE site is an error (use
+;;; :NUTS, which updates discrete sites by Gibbs steps), and a centred funnel
+;;; such as SCHOOLS-CENTRED is hard for it too; fit the non-centred form.
+;;;
+;;; THE PRACTICAL USE.  Let the fast fit find the neighbourhood and let NUTS
+;;; do the sampling: INIT-FROM :ADVI starts NUTS at the mean of the fit with
+;;; the fitted variances as its initial mass matrix.  The chain is still an
+;;; exact sampler; only the start is better.
+
+(try
+  (seed 15)
+  (let ((s (doquery :nuts #'normal-model (list *heights*)
+                    :samples 2000 :burn-in 500 :init-from :advi)))
+    (list :mu (mean (mapcar #'first s)) :sigma (mean (mapcar #'second s)))))
+
+;;; Exercises:
+;;;  - Give :LEARNING-RATE a number (0.05, say) instead of the default NIL, which
+;;;    tries five step sizes briefly and keeps the best.  What happens with 0.001?
+;;;  - Fit LINEAR-REGRESSION (Lesson 7) with :ADVI and compare the posterior of
+;;;    beta with NUTS.  Gaussian-like posteriors are where VI does well.
+;;;  - Run the correlated example with :FULL-RANK on the model of Lesson 14.
+
+;;; ==================================================================
+;;; LESSON 16.  Where to go next
 ;;; ==================================================================
 ;;;
 ;;; You have now seen the whole workflow:
@@ -1306,7 +1435,9 @@ state.  The textbook Kalman filter for a random walk."
 ;;;   4. DIAGNOSE: several chains, R-hat, n_eff, divergences (6, 8);
 ;;;   5. summarise the posterior, and compute what you care about draw by draw
 ;;;      (6, 7); check the fit by posterior predictive simulation;
-;;;   6. compare models by LOO (9) or evidence (13).
+;;;   6. compare models by LOO (9) or evidence (13);
+;;;   7. when sampling is too slow, a variational fit (:ADVI, 15) gives a quick
+;;;      approximation, or a starting point for NUTS; do not report it as final.
 ;;;
 ;;; Worked examples from books, each a file of its own in this directory, with
 ;;; checks against exact or independent results:
