@@ -102,7 +102,8 @@
                      #:$zeros #:$ones #:$trace #:$outer #:$subvector #:$row #:$col #:$concat #:$map
                      #:$logsumexp #:$softmax #:$solve #:$inverse #:$cholesky-solve #:$solve-spd #:$logdet #:mvt #:mvt-from-cholesky #:mixture #:categorical-vector #:gp #:$se-kernel #:$matern32-kernel #:$matern52-kernel
                      #:independent #:lkj-cholesky #:wishart #:inverse-wishart #:not-positive-definite #:mvn #:mvn-from-cholesky #:iid #:$gather #:noncentered #:multinomial
-                     #:fd-gradient #:cs-gradient #:waic #:loo #:loo-refit #:kfold #:elpd-difference #:ad-gradient #:vad-gradient #:digamma #:hmc-kind))
+                     #:fd-gradient #:cs-gradient #:waic #:loo #:loo-refit #:kfold #:elpd-difference #:ad-gradient #:vad-gradient #:digamma #:hmc-kind
+                     #:empirical #:histogram #:kde #:histogram-edges #:histogram-probabilities #:kde-bandwidth))
 
 (in-package #:vipassana)
 
@@ -110,7 +111,7 @@
 (deftype %dvec () '(simple-array double-float (*)))
 (deftype %dim () '(unsigned-byte 28))
 
-(declaim (ftype function %logsumexp-seq %log-pdf-vn %has-node-p %real-array ad-gradient %make-normal-vec %scalarize %gather-range %vtransform %size %vp1 %vtranspose %vrow %vcol %vsubvector %vdiag %vtrace %vouter %vlogdet %vsolve-lower %vcholesky $> $+ $- $log-gamma %vector-arg-p %broadcast-constructor hmc-site hmc-observe hmc-problem hmc-trial-ratio-1 square))
+(declaim (ftype function %logsumexp-seq %log-pdf-vn %has-node-p %real-array ad-gradient %make-normal-vec %scalarize %gather-range %vtransform %size %vp1 %vtranspose %vrow %vcol %vsubvector %vdiag %vtrace %vouter %vlogdet %vsolve-lower %vcholesky $> $+ $- $log-gamma %vector-arg-p %broadcast-constructor hmc-site hmc-observe hmc-problem hmc-trial-ratio-1 square quantile-of-sorted))
 
 ;;; ------------------------------------------------------------------
 ;;; Numerics
@@ -3303,6 +3304,255 @@ mixture has no local :LMH kernel and is redrawn from the prior."
 (defmethod hmc-kind ((d mixture-dist))
   (let ((kinds (map 'list #'hmc-kind (mixture-dists d))))
     (and (every (lambda (k) (and k (equal k (first kinds)))) kinds) (first kinds))))
+
+;;; ------------------------------------------------------------------
+;;; Distributions built from a list of values: EMPIRICAL, HISTOGRAM and KDE.
+;;; The typical use is to turn the samples of one analysis into the prior of the
+;;; next, or to resample a data set inside a model.  They are univariate.
+
+(defun %real-values (values who)
+  (let ((v (map 'list (lambda (x)
+                        (if (realp x) (dbl x) (error "~a: the values must be real numbers, got ~s" who x)))
+                values)))
+    (when (null v) (error "~a: needs at least one value" who))
+    v))
+
+(defun %lower-bound (vec x)
+  "The first index of the sorted vector VEC whose element is >= X (length if none)."
+  (let ((lo 0) (hi (length vec)))
+    (loop while (< lo hi)
+          do (let ((mid (ash (+ lo hi) -1)))
+               (if (< (aref vec mid) x) (setf lo (1+ mid)) (setf hi mid))))
+    lo))
+
+(defun %upper-bound (vec x)
+  "The first index of the sorted vector VEC whose element is > X (length if none)."
+  (let ((lo 0) (hi (length vec)))
+    (loop while (< lo hi)
+          do (let ((mid (ash (+ lo hi) -1)))
+               (if (<= (aref vec mid) x) (setf lo (1+ mid)) (setf hi mid))))
+    lo))
+
+(defun %sample-sd (xs)
+  "The sample standard deviation of the list XS (0 for fewer than two values)."
+  (let ((n (length xs)))
+    (if (< n 2)
+        0d0
+        (let ((m (/ (reduce #'+ xs) n)))
+          (sqrt (/ (reduce #'+ xs :key (lambda (x) (expt (- x m) 2))) (- n 1d0)))))))
+
+;; EMPIRICAL: the values themselves, each with its frequency.
+(defun empirical (values)
+  "The distribution that puts probability k/n on a value that occurs k times among
+the n VALUES.  Values are compared with EQUAL and may be any Lisp objects, not
+only numbers.  It is a CATEGORICAL, so the probabilities are exact rationals and
+:ENUMERATE, SUPPORT and DENSITY work; draws resample the values (the bootstrap)."
+  (let ((table (make-hash-table :test 'equal)) (order '()) (n 0))
+    (map nil (lambda (v)
+               (incf n)
+               (unless (gethash v table) (push v order))
+               (incf (gethash v table 0)))
+         values)
+    (when (zerop n) (error "EMPIRICAL: needs at least one value"))
+    (categorical (mapcar (lambda (v) (cons v (/ (gethash v table) n))) (nreverse order)))))
+
+;; HISTOGRAM: a piecewise-constant density.
+(defclass histogram-dist (distribution)
+  ((edges :initarg :edges :reader histogram-edges)            ; k+1 increasing edges
+   (probs :initarg :probs :reader histogram-probabilities)    ; k bin probabilities
+   (cum :initarg :cum :reader %histogram-cum)))               ; their running sums
+
+(defun %histogram-bin (edges x)
+  "The index of the bin of X: bins are [e_k, e_k+1), the last one is closed."
+  (min (- (length edges) 2) (max 0 (1- (%upper-bound edges x)))))
+
+(defun %histogram-rule-bins (sorted lo hi rule)
+  (let* ((n (length sorted))
+         (iqr (- (quantile-of-sorted sorted 0.75d0) (quantile-of-sorted sorted 0.25d0)))
+         (k (ecase rule
+              (:sturges (+ 1 (ceiling (log n 2))))
+              (:sqrt (ceiling (sqrt n)))
+              ((:fd :auto)
+               (if (> iqr 0)
+                   (ceiling (- hi lo) (* 2 iqr (expt n -1/3)))
+                   (+ 1 (ceiling (log n 2))))))))
+    (max 1 (min 1000 k))))
+
+(defun histogram (values &key (bins :auto) range)
+  "A histogram density estimate of the list VALUES, as a distribution.  The density
+is constant on each bin, equal to the fraction of the values in it divided by its
+width; it is NIL (zero probability) outside the bins and on empty bins.
+
+BINS is a number of equal-width bins, one of the rules :AUTO (the default;
+Freedman-Diaconis, or Sturges when the quartiles coincide), :FD, :STURGES and
+:SQRT, or a list of increasing bin edges.  RANGE is (LO HI), the extent of the
+equal-width bins (default: the smallest and largest value); values outside the
+range, or outside explicit edges, are left out.  Bins are [e_k, e_k+1) and the
+last one includes its right edge.
+
+It is a density you can draw from and score, not a smooth one: use it for
+:LMH, :IMPORTANCE and :SMC.  :HMC and :NUTS keep a histogram site fixed during
+a trajectory and move it with Metropolis-Hastings steps; use KDE when the gradient is needed.  HISTOGRAM-EDGES and HISTOGRAM-PROBABILITIES
+read the result."
+  (let* ((xs (%real-values values "HISTOGRAM"))
+         (edges
+           (cond ((and (consp bins) (not range))
+                  (coerce (mapcar #'dbl bins) '(simple-array double-float (*))))
+                 ((and (vectorp bins) (not range))
+                  (map '(simple-array double-float (*)) #'dbl bins))
+                 ((or (and (consp bins) range) (and (vectorp bins) range))
+                  (error "HISTOGRAM: give either explicit bin edges or a RANGE, not both"))
+                 (t
+                  (let* ((sorted (sort (coerce xs 'vector) #'<))
+                         (lo (if range (dbl (first range)) (aref sorted 0)))
+                         (hi (if range (dbl (second range)) (aref sorted (1- (length sorted))))))
+                    (when (= lo hi) (setf lo (- lo 0.5d0) hi (+ hi 0.5d0)))
+                    (unless (< lo hi) (error "HISTOGRAM: needs RANGE = (lo hi) with lo < hi"))
+                    (let ((k (if (integerp bins)
+                                 bins
+                                 (progn
+                                   (unless (member bins '(:auto :fd :sturges :sqrt))
+                                     (error "HISTOGRAM: BINS must be a number, :AUTO, :FD, :STURGES, :SQRT or a list of edges, got ~s" bins))
+                                   (%histogram-rule-bins sorted lo hi bins)))))
+                      (unless (and (integerp k) (>= k 1)) (error "HISTOGRAM: the number of bins must be a positive integer, got ~s" k))
+                      (let ((e (make-array (1+ k) :element-type 'double-float)))
+                        (dotimes (i (1+ k) e)
+                          (setf (aref e i) (+ lo (* (- hi lo) (/ (dbl i) k)))))
+                        (setf (aref e k) hi)
+                        e)))))))
+    (let ((k (1- (length edges))))
+      (when (< k 1) (error "HISTOGRAM: needs at least two edges"))
+      (loop for i below k
+            unless (< (aref edges i) (aref edges (1+ i)))
+              do (error "HISTOGRAM: the bin edges must be strictly increasing"))
+      (let ((counts (make-array k :initial-element 0)) (total 0))
+        (dolist (x xs)
+          (when (and (>= x (aref edges 0)) (<= x (aref edges k)))
+            (incf (aref counts (%histogram-bin edges x)))
+            (incf total)))
+        (when (zerop total) (error "HISTOGRAM: no value falls inside the bins"))
+        (let ((probs (make-array k :element-type 'double-float))
+              (cum (make-array k :element-type 'double-float))
+              (acc 0))
+          (dotimes (i k)
+            (setf (aref probs i) (/ (dbl (aref counts i)) total))
+            (incf acc (aref counts i))
+            (setf (aref cum i) (/ (dbl acc) total)))
+          (setf (aref cum (1- k)) 1d0)
+          (make-instance 'histogram-dist :edges edges :probs probs :cum cum))))))
+
+(defmethod draw ((d histogram-dist))
+  (let* ((u (random 1d0)) (cum (%histogram-cum d)) (e (histogram-edges d))
+         (k (min (1- (length cum)) (%upper-bound cum u))))
+    ;; the first bin whose running sum exceeds U, so a bin of probability 0 is never chosen
+    (+ (aref e k) (* (- (aref e (1+ k)) (aref e k)) (random 1d0)))))
+
+(defmethod log-pdf ((d histogram-dist) x)
+  (when (node-p x)
+    (error "HISTOGRAM is piecewise constant and has no gradient; use KDE where :HMC or :NUTS need one."))
+  (when (realp x)
+    (let ((e (histogram-edges d)))
+      (when (and (>= x (aref e 0)) (<= x (aref e (1- (length e)))))
+        (let* ((k (%histogram-bin e x)) (p (aref (histogram-probabilities d) k)))
+          (when (> p 0)
+            (log (/ p (- (aref e (1+ k)) (aref e k))))))))))
+
+(defmethod propose ((d histogram-dist) old scale)
+  (let* ((e (histogram-edges d)) (lo (aref e 0)) (hi (aref e (1- (length e)))))
+    (values (reflect-interval (+ old (* scale 0.25d0 (- hi lo) (standard-normal))) lo hi) t)))
+
+;; KDE: a Gaussian kernel density estimate, smooth and differentiable.
+(defclass kde-dist (distribution)
+  ((data :initarg :data :reader %kde-data)                    ; the values, sorted
+   (points :initarg :points :reader %kde-points)              ; the values and their reflections, sorted
+   (h :initarg :bandwidth :reader kde-bandwidth)
+   (lower :initarg :lower :reader kde-lower)
+   (upper :initarg :upper :reader kde-upper)
+   (spread :initarg :spread :reader %kde-spread)))
+
+(defun %kde-rule-bandwidth (sorted rule)
+  (let* ((n (length sorted))
+         (sd (%sample-sd (coerce sorted 'list)))
+         (iqr (- (quantile-of-sorted sorted 0.75d0) (quantile-of-sorted sorted 0.25d0)))
+         (lo (min sd (/ iqr 1.34d0))))
+    (when (or (< n 2) (<= sd 0))
+      (error "KDE: the values have no spread to choose a bandwidth from; give :BANDWIDTH"))
+    (when (<= lo 0) (setf lo sd))
+    (* (ecase rule (:silverman 0.9d0) (:scott 1.06d0)) lo (expt n -0.2d0))))
+
+(defun kde (values &key (bandwidth :silverman) lower upper)
+  "A Gaussian kernel density estimate of the list VALUES, as a distribution: the
+equal-weight mixture of a normal with standard deviation BANDWIDTH around each
+value.  Its log-density is differentiable, so it works as a prior or likelihood
+under :HMC, :NUTS and :ADVI (:REAL transform, or the transform of the bounds).
+
+BANDWIDTH is a positive number, or a rule: :SILVERMAN (the default, 0.9 min(sd,
+IQR/1.34) n^-1/5) or :SCOTT (1.06 times the same).  Rules need at least two
+different values.  LOWER and UPPER bound the support, for data that cannot go
+beyond them (a probability, a positive scale): the density is then corrected at
+the boundary by reflecting every value in it, so that no mass leaks out and the
+total stays one.  Only the first reflection is used, so keep the bandwidth small
+next to UPPER - LOWER.  All values must lie inside the bounds.  Outside them the
+density is NIL.  KDE-BANDWIDTH reads the bandwidth.
+
+A draw picks one of the values and adds normal noise of the bandwidth (folded
+back into the bounds).  The cost of one density evaluation is the number of
+values within 10 bandwidths of the point, found by binary search."
+  (let* ((xs (%real-values values "KDE"))
+         (sorted (sort (coerce xs 'vector) #'<))
+         (lo (and lower (dbl lower))) (hi (and upper (dbl upper))))
+    (when (and lo hi (>= lo hi)) (error "KDE: needs LOWER < UPPER, got ~a ~a" lower upper))
+    (when (or (and lo (< (aref sorted 0) lo)) (and hi (> (aref sorted (1- (length sorted))) hi)))
+      (error "KDE: some values lie outside the bounds ~a ~a" lower upper))
+    (let* ((h (cond ((realp bandwidth)
+                     (unless (> bandwidth 0) (error "KDE: the bandwidth must be positive, got ~a" bandwidth))
+                     (dbl bandwidth))
+                    ((member bandwidth '(:silverman :scott)) (%kde-rule-bandwidth sorted bandwidth))
+                    (t (error "KDE: BANDWIDTH must be a positive number, :SILVERMAN or :SCOTT, got ~s" bandwidth))))
+           (images (loop for x across sorted
+                         collect x
+                         when lo collect (- (* 2 lo) x)
+                         when hi collect (- (* 2 hi) x)))
+           (points (sort (coerce images 'vector) #'<))
+           (sd (%sample-sd xs)))
+      (make-instance 'kde-dist :data sorted :points points :bandwidth h :lower lo :upper hi
+                               :spread (if (> sd 0) sd h)))))
+
+(defun %kde-fold (d x)
+  (let ((lo (kde-lower d)) (hi (kde-upper d)))
+    (cond ((and lo hi) (reflect-interval x lo hi))
+          (lo (if (< x lo) (- (* 2 lo) x) x))
+          (hi (if (> x hi) (- (* 2 hi) x) x))
+          (t x))))
+
+(defmethod draw ((d kde-dist))
+  (let ((data (%kde-data d)))
+    (%kde-fold d (+ (aref data (random (length data))) (* (kde-bandwidth d) (standard-normal))))))
+
+(defmethod log-pdf ((d kde-dist) x)
+  (when (%scalar-p x)
+    (let ((xv (dbl (%val x))) (h (kde-bandwidth d))
+          (lo (kde-lower d)) (hi (kde-upper d)) (pts (%kde-points d)))
+      (when (and (or (null lo) (>= xv lo)) (or (null hi) (<= xv hi)))
+        (let* ((from (%lower-bound pts (- xv (* 10 h))))
+               (to (%upper-bound pts (+ xv (* 10 h)))))
+          (when (>= from to) (setf from 0 to (length pts)))      ; far from every value: use them all
+          (let ((terms (make-array (- to from))))
+            (loop for i from from below to
+                  do (let ((z ($/ ($- x (aref pts i)) h)))
+                       (setf (aref terms (- i from)) ($* -0.5d0 z z))))
+            ($- ($logsumexp (%tighten terms))
+                (log (* (length (%kde-data d)) h (sqrt (* 2 pi)))))))))))
+
+(defmethod propose ((d kde-dist) old scale)
+  (values (%kde-fold d (+ old (* scale (%kde-spread d) (standard-normal)))) t))
+
+(defmethod hmc-kind ((d kde-dist))
+  (let ((lo (kde-lower d)) (hi (kde-upper d)))
+    (cond ((and (null lo) (null hi)) :real)
+          ((and lo hi) (list :interval lo hi))
+          ((and lo (zerop lo)) :positive)
+          (t nil))))
 
 ;; Categorical distribution over 0 ... K-1 given a probability vector.
 (defclass categorical-vector-dist (distribution)

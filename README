@@ -47,6 +47,10 @@ What is in it
 - **Distributions**: normal, beta, gamma, inverse-gamma, exponential, uniform, student-t,
   binomial, poisson, categorical, Dirichlet, multinomial, multivariate normal, LKJ,
   Wishart, mixtures, Gaussian processes, and others.
+- **Distributions from a list of values**: (empirical values) resamples them with
+  exact frequencies; (histogram values :bins ...) is a piecewise-constant density;
+  (kde values :bandwidth ... :lower ... :upper ...) is a smooth, differentiable
+  Gaussian kernel density, usable as a prior under :nuts, :hmc and :advi.
 - **Inference** (doquery algorithm argument): :nuts, :hmc, :lmh, :gibbs (with
   conjugate updates), :smc, :tsmc (tempered SMC, returns the log evidence),
   :pimh, :pgibbs, :importance, and :advi (variational inference, mean-field or
@@ -95,7 +99,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 19 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 20 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes
