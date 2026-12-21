@@ -98,6 +98,10 @@ Load the library first, then the file, then call its entry point:
 - bayesian-methods-for-hackers-examples.lisp: Bayesian Methods for Hackers
   (Davidson-Pilon), data in examples/bmh-data/. Package vipassana-bmh, entry point
   run-all, or one function per chapter.
+- bayesian-analysis-with-python-examples.lisp: Bayesian Analysis with Python
+  (Martin), PyMC models rewritten for vipassana. Package vipassana-bap, entry point
+  run-all (about a minute), or one function per chapter. Uses synthetic data unless
+  bap-data/chemical_shifts.csv is present.
 
 The two files that read data find their data directory next to the example file
 (when the file is loaded or compiled as a file), or else relative to the current
