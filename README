@@ -55,6 +55,9 @@ What is in it
   conjugate updates), :smc, :tsmc (tempered SMC, returns the log evidence),
   :pimh, :pgibbs, :importance, and :advi (variational inference, mean-field or
   full-rank; INIT-FROM :ADVI starts :nuts and :hmc from a fit).
+- **Linear algebra on plain numbers** (no gradient; for data and post-processing): svd,
+  qr, symmetric-eigen, pinv, lstsq (minimum-norm least squares), matrix-rank,
+  condition-number, matrix-norm, slogdet, determinant and pca.
 - **Automatic differentiation**: reverse-mode AD with $-prefixed operations ($+, $*,
   $exp, $matvec, $solve, $cholesky, $gather, and so on), including vector nodes
   for fast array code.
@@ -99,7 +102,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 20 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 21 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes
