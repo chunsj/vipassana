@@ -58,6 +58,12 @@ What is in it
 - **Linear algebra on plain numbers** (no gradient; for data and post-processing): svd,
   qr, symmetric-eigen, pinv, lstsq (minimum-norm least squares), matrix-rank,
   condition-number, matrix-norm, slogdet, determinant and pca.
+- **Optimisation on plain numbers** (no gradient): linear-program (two-phase simplex;
+  constraints are lists (a1 ... an :< rhs), also :> and :=), quadratic-program (Frank-Wolfe
+  over linear constraints), mean-variance-portfolio (Frank-Wolfe, with a target return),
+  and cla, the critical line algorithm, which returns the whole mean-variance efficient
+  frontier exactly (bounds, general equality constraints, shorts); query it with
+  frontier-portfolio. box-constraints and mean-covariance are helpers.
 - **Automatic differentiation**: reverse-mode AD with $-prefixed operations ($+, $*,
   $exp, $matvec, $solve, $cholesky, $gather, and so on), including vector nodes
   for fast array code.
@@ -102,7 +108,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 21 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 22 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes
