@@ -191,16 +191,21 @@ automatic-differentiation node is returned unchanged)."
 (declaim (inline %log-gamma-fast))
 (defun %log-gamma-fast (x)
   "LOG-GAMMA for a double-float X >= 0.5, without generic arithmetic."
-  (declare (type (double-float 0.5d0) x) (optimize speed (safety 0)))
+  (declare (type (double-float 0.5d0) x) (optimize speed (safety 0))
+           #+sbcl (sb-ext:muffle-conditions sb-ext:compiler-note))   ; the boxed result is inherent
   (let* ((x (- x 1d0)) (a 0.99999999999980993d0) (tt (+ x 7.5d0)))
-    (declare (type double-float x a tt))
+    (declare (type (double-float -0.5d0) x) (type double-float a) (type (double-float 7d0) tt))
     (dotimes (i 8)
       (incf a (/ (aref *lanczos-d* i) (+ x (float (1+ i) 1d0)))))
-    (+ 0.9189385332046727d0 (* (+ x 0.5d0) (log tt)) (- tt) (log a))))
+    ;; TT >= 7, and the Lanczos sum A is positive for X >= -1/2 (it is about 1 to 3);
+    ;; saying so lets SBCL see that both logarithms are real, so no generic arithmetic.
+    (+ 0.9189385332046727d0 (* (+ x 0.5d0) (log tt)) (- tt)
+       (log (the (double-float 0d0) a)))))
 
 (defun log-gamma (x)
   "log Gamma(x) for x > 0 (Lanczos approximation, g = 7); also accepts complex
 arguments with a positive real part."
+  (declare #+sbcl (sb-ext:muffle-conditions sb-ext:compiler-note))
   (when (and (typep x 'double-float) (>= x 0.5d0))
     (return-from log-gamma (%log-gamma-fast x)))
   (let ((x (dbl x)))
@@ -563,7 +568,8 @@ OWNER is the vnode or scalar node that receives the adjoint, or NIL."
            (let ((s 0d0))
              (declare (type double-float s))
              (dotimes (i n) (incf s (* (aref g i) (aref p i))))
-             (incf (node-adjoint owner) s))))))
+             (incf (node-adjoint owner) s))))
+    nil))
 
 (defmacro %define-vfused2 (name (va vb) value da db)
   "Elementwise binary operation with vnodes: one loop, one tape entry."
@@ -806,7 +812,8 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
   (unless (= (length a) (length b)) (error "$DOT: lengths ~d and ~d" (length a) (length b)))
   (if (and (typep a '(simple-array double-float (*))) (typep b '(simple-array double-float (*))))
       (let ((s 0d0))
-        (declare (type double-float s) (type (simple-array double-float (*)) a b) (optimize speed (safety 0)))
+        (declare (type double-float s) (type (simple-array double-float (*)) a b) (optimize speed (safety 0))
+                 #+sbcl (sb-ext:muffle-conditions sb-ext:compiler-note))   ; the boxed result is inherent
         (dotimes (i (length a) s) (incf s (* (aref a i) (aref b i)))))
       (let ((s 0)) (dotimes (i (length a) s) (setf s (%add2 s (%mul2 (aref a i) (aref b i))))))))
 
@@ -2539,7 +2546,8 @@ double-floats or a double-float."
 (defun %normal-vec-plain (n x mu sigma)
   "Log-density of the double-float vector X (length N) under independent
 normals with parameters MU and SIGMA, each a double-float vector or a number."
-  (declare (type fixnum n) (type (simple-array double-float (*)) x) (optimize speed (safety 0)))
+  (declare (type fixnum n) (type (simple-array double-float (*)) x) (optimize speed (safety 0))
+           #+sbcl (sb-ext:muffle-conditions sb-ext:compiler-note))   ; the boxed result is inherent
   (let ((mu-v (and (arrayp mu) mu)) (sg-v (and (arrayp sigma) sigma))
         (mu-c (if (arrayp mu) 0d0 mu)) (sg-c (if (arrayp sigma) 0d0 sigma))
         (s 0d0) (ls 0d0))
@@ -2549,7 +2557,8 @@ normals with parameters MU and SIGMA, each a double-float vector or a number."
              (m (if mu-v (aref (the (simple-array double-float (*)) mu-v) i) mu-c))
              (z (/ (- (aref x i) m) sg)))
         (incf s (* z z))
-        (incf ls (log sg))))
+        ;; SIGMA > 0: say so, or SBCL allows a complex logarithm and uses generic arithmetic
+        (incf ls (log (the (double-float 0d0) sg)))))
     (- (* -0.5d0 s) ls (* 0.5d0 n (log (* 2d0 pi))))))
 
 (defmethod log-pdf ((d normal-vec-dist) x)
