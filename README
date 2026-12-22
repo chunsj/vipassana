@@ -95,6 +95,9 @@ Load the library first, then the file, then call its entry point:
 - doing-bayesian-data-analysis-examples.lisp: Doing Bayesian Data Analysis
   (Kruschke), data in examples/dbda-data/. Package vipassana-dbda, entry point
   run-all, or one function per chapter.
+- doing-bayesian-data-analysis-1st-examples.lisp: the same book, 1st edition (R and
+  BUGS), chapter numbers as in that edition. Same data directory. Package
+  vipassana-dbda1, entry point run-all (several minutes), or one function per chapter.
 - bayesian-methods-for-hackers-examples.lisp: Bayesian Methods for Hackers
   (Davidson-Pilon), data in examples/bmh-data/. Package vipassana-bmh, entry point
   run-all, or one function per chapter.
@@ -102,6 +105,9 @@ Load the library first, then the file, then call its entry point:
   (Martin), PyMC models rewritten for vipassana. Package vipassana-bap, entry point
   run-all (about a minute), or one function per chapter. Uses synthetic data unless
   bap-data/chemical_shifts.csv is present.
+- bayesian-analysis-with-python-2nd-examples.lisp: the 2nd edition (PyMC3 and ArviZ),
+  chapters 1-8 as in that edition. Package vipassana-bap2, entry point run-all, or one
+  function per chapter. Synthetic data except Anscombe II and III and the eight schools.
 
 The two files that read data find their data directory next to the example file
 (when the file is loaded or compiled as a file), or else relative to the current
