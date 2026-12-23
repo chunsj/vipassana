@@ -1,5 +1,5 @@
 ;;;; tests/26-submatrix.lisp -- stand-alone script; prints "failures: 0" when it passes.
-;;;; $SUBMATRIX, and SETF of $ROW, $COL and $SUBMATRIX.
+;;;; $SUBMATRIX, SETF of $ROW, $COL and $SUBMATRIX, and the random matrices $RAND and $RANDN.
 (load (merge-pathnames "support.lisp" #.(or *compile-file-truename* *load-truename*)))
 (in-package :cl-user)
 (defvar *fails* 0)
@@ -63,6 +63,19 @@
     (dolist (r '(2 0)) (dolist (c '(1 1 3)) (incf (aref want (+ (* r 4) c)) (exp (aref q0 (+ (* r 4) c))))))
     (%t-ok "gradient through $submatrix with repeated indices"
            (< (reduce #'max (map 'vector (lambda (a b) (abs (- a b))) g want)) 1d-10))))
+;; ---- $RAND and $RANDN
+(let ((u ($rand 200 50)) (z ($randn 200 50)) (*random-state* (sb-ext:seed-random-state 7)))
+  (let ((a ($randn 3 4)) (b (progn (setf *random-state* (sb-ext:seed-random-state 7)) ($randn 3 4))))
+    (%t-ok "$randn with the same seed gives the same matrix" (equalp a b)))
+  (%t-ok "$rand: dimensions and element type" (and (equal (array-dimensions u) '(200 50)) (typep u '(simple-array double-float (* *)))))
+  (%t-ok "$rand: all in [0, 1)" (loop :for i :below (array-total-size u) :always (<= 0d0 (row-major-aref u i) (- 1d0 1d-16))))
+  (let* ((n (array-total-size u)) (mean (/ (loop :for i :below n :sum (row-major-aref u i)) n)))
+    (%t-ok "$rand: mean near 1/2" (< (abs (- mean 0.5d0)) 0.02d0)))
+  (let* ((n (array-total-size z)) (mean (/ (loop :for i :below n :sum (row-major-aref z i)) n))
+         (var (/ (loop :for i :below n :sum (expt (- (row-major-aref z i) mean) 2)) n)))
+    (%t-ok "$randn: mean near 0 and variance near 1" (and (< (abs mean) 0.05d0) (< (abs (- var 1d0)) 0.08d0))))
+  (%t-ok "$randn of one dimension is a vector" (and (vectorp ($randn 5)) (= (length ($randn 5)) 5)))
+  (%t-ok "three dimensions" (equal (array-dimensions ($randn 2 3 4)) '(2 3 4))))
 (in-package :cl-user)
 (format t "~%failures: ~d~%" *fails*)
 (sb-ext:exit :code (if (zerop *fails*) 0 1))

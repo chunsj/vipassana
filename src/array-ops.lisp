@@ -443,6 +443,18 @@ positive definite."
   "A vector or matrix of double-float ones."
   (make-array dimensions :element-type 'double-float :initial-element 1d0))
 
+(defun $rand (&rest dimensions)
+  "A vector (one dimension) or matrix of independent uniform numbers in [0, 1), as double-floats.
+The numbers come from *RANDOM-STATE*."
+  (let ((a (make-array dimensions :element-type 'double-float)))
+    (dotimes (i (array-total-size a) a) (setf (row-major-aref a i) (random 1d0)))))
+
+(defun $randn (&rest dimensions)
+  "A vector (one dimension) or matrix of independent standard normal numbers, as double-floats.
+The numbers come from *RANDOM-STATE*."
+  (let ((a (make-array dimensions :element-type 'double-float)))
+    (dotimes (i (array-total-size a) a) (setf (row-major-aref a i) (standard-normal)))))
+
 (defun $trace (m)
   "Sum of the diagonal of a square matrix."
   (when (%vp1 m) (return-from $trace (%vtrace m)))

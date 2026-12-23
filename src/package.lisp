@@ -96,6 +96,8 @@
                      #:$log-det-chol
                      #:$zeros
                      #:$ones
+                     #:$rand
+                     #:$randn
                      #:$trace
                      #:$outer
                      #:$subvector
