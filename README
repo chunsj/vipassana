@@ -18,6 +18,15 @@ Put the repository where ASDF can find it (for example ~/common-lisp/ or
 (ql:quickload :vipassana)
 
 The package is vipassana, with the nickname vp.
+
+The code is in src/, one file per area, loaded in the order given in vipassana.asd
+(package, base, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
+distributions, multivariate, runtime, more-distributions, exact-inference, hmc, nuts,
+gibbs, smc, pmcmc, advi, doquery, diagnostics, neural-networks). The top-level
+vipassana.lisp lists them too and describes each, and (load "vipassana.lisp") still
+works without ASDF, loading the sources. Adding a file means adding it to
+vipassana.asd and to *vipassana-source-files* in vipassana.lisp; tests/24-source-files.lisp
+fails if the two lists and src/ disagree.
 Loading the library prints nothing. The example models live in basic-examples.lisp (package vipassana-examples);
 after loading it, (vipassana-examples:run-examples) runs them all.
 
@@ -67,6 +76,16 @@ What is in it
 - **Automatic differentiation**: reverse-mode AD with $-prefixed operations ($+, $*,
   $exp, $matvec, $solve, $cholesky, $gather, and so on), including vector nodes
   for fast array code.
+- **Neural networks** (make-network, dense, dropout, network-init, network-forward,
+  fit-network, network-predict, network-classify, network-gradient, make-optimizer and
+  optimizer-step): feed-forward networks whose parameters are one flat vector, trained with
+  Adam, AdamW, SGD or momentum (losses :mse, :cross-entropy, :bce; L2 penalty, clipping,
+  minibatches, early stopping). The same forward function is differentiated and used inside
+  a query, so bnn-regression and bnn-classification give Bayesian networks under :nuts, :hmc
+  and :advi (bnn-predict, bnn-summary). Activations $relu, $leaky-relu, $softplus, $gelu,
+  $swish; array operations $reshape, $add-bias, $softmax-rows, $log-softmax-rows,
+  $cross-entropy; (potential lp) adds a log density by hand. Pure Lisp with no BLAS or GPU:
+  about 13 ms per gradient for a 20-64-64-1 network on 1000 rows.
 - **Diagnostics and model comparison**: summarize-chains, effective-sample-size,
   hpd-interval, waic, loo, loo-refit, kfold, elpd-difference.
 
@@ -101,6 +120,10 @@ Load the library first, then the file, then call its entry point:
 - bayesian-methods-for-hackers-examples.lisp: Bayesian Methods for Hackers
   (Davidson-Pilon), data in examples/bmh-data/. Package vipassana-bmh, entry point
   run-all, or one function per chapter.
+- neural-network-examples.lisp: neural networks and Bayesian neural networks (XOR,
+  regression, classification, regularization, a custom loss, NUTS and ADVI posteriors,
+  weight decay as a prior). Package vipassana-nn, entry point run-all (several minutes,
+  mostly the two NUTS examples), or one function per example. Synthetic data.
 - bayesian-analysis-with-python-examples.lisp: Bayesian Analysis with Python
   (Martin), PyMC models rewritten for vipassana. Package vipassana-bap, entry point
   run-all (about a minute), or one function per chapter. Uses synthetic data unless
@@ -118,7 +141,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 22 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 24 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes

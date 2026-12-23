@@ -6,7 +6,31 @@
   :license "GPL3"
   :description "my probabilistic programming utilities"
   :long-description "my probabilistic programming utilities built using claude"
-  :components ((:file "vipassana"))
+  :serial t
+  :components ((:module "src"
+                :serial t
+                :components ((:file "package")
+                             (:file "base")
+                             (:file "numerics")
+                             (:file "dollar-ops")
+                             (:file "array-ops")
+                             (:file "linalg")
+                             (:file "optimization")
+                             (:file "gradients")
+                             (:file "distributions")
+                             (:file "multivariate")
+                             (:file "runtime")
+                             (:file "more-distributions")
+                             (:file "exact-inference")
+                             (:file "hmc")
+                             (:file "nuts")
+                             (:file "gibbs")
+                             (:file "smc")
+                             (:file "pmcmc")
+                             (:file "advi")
+                             (:file "doquery")
+                             (:file "diagnostics")
+                             (:file "neural-networks"))))
   :in-order-to ((test-op (test-op "vipassana/tests"))))
 
 ;;; (asdf:test-system :vipassana) runs the scripts in tests/, each in a fresh SBCL,
@@ -21,7 +45,7 @@
                              (:static-file "ref.lisp")
                              (:static-file "wref.lisp"))))
   :perform (test-op (operation component)
-             (let ((*features* (cons :vipassana-tests-no-run *features*)))
-               (load (asdf:system-relative-pathname :vipassana "tests/run-tests.lisp")))
-             (unless (funcall (find-symbol "RUN" "VIPASSANA-TESTS"))
-               (error "Some vipassana tests failed."))))
+                    (let ((*features* (cons :vipassana-tests-no-run *features*)))
+                      (load (asdf:system-relative-pathname :vipassana "tests/run-tests.lisp")))
+                    (unless (funcall (find-symbol "RUN" "VIPASSANA-TESTS"))
+                      (error "Some vipassana tests failed."))))
