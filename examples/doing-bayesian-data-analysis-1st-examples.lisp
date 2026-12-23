@@ -1432,7 +1432,7 @@ Returns the vector (a0 sigma sA1 sA2 sA12 a1 a2 a12)."
            (a12 ($* s12 (sample (iid (normal 0d0 1d0) (* np no)))))
            (sg (sample (uniform-continuous 0.01d0 10d0))))
       (observe (normal ($+ a0 ($gather a1 pidx) ($gather a2 oidx) ($gather a12 cidx)) sg) zy)
-      ($concat a0 sg s1 s2 s12 a1 a2 a12))))
+      ($cat a0 sg s1 s2 s12 a1 a2 a12))))
 
 (defun ch19-twoway-anova (&key (seed 14))
   "Chapter 19: salaries by position and organisation, with their interaction (normal likelihood)."
@@ -1607,7 +1607,7 @@ mode 1 and sd 2.  Returns (a0 sA sB sAB a_1.. b_1.. ab_11 ...)."
            (b ($* s2 (sample (iid (normal 0d0 1d0) nc))))
            (ab ($* s12 (sample (iid (normal 0d0 1d0) (* nr nc))))))
       (observe (poisson ($exp ($+ a0 ($gather a ridx) ($gather b cidx) ($gather ab cellidx)))) counts)
-      ($concat a0 s1 s2 s12 a b ab))))
+      ($cat a0 s1 s2 s12 a b ab))))
 
 (defun ch22-contingency-table (&key (seed 18))
   "Chapter 22: are hair and eye colour independent?  The interaction scale and an odds ratio,

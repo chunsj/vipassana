@@ -491,7 +491,7 @@ sigma ~ HalfNormal(1).  Returns theta, followed by sigma if it is unknown."
          (theta (sample (iid (normal 0d0 prior-sd) (network-param-count net))))
          (sigma (or noise-sd (sample (half-normal 1d0)))))
     (observe (normal ($reshape (network-forward net theta x) n) sigma) (%as-vector y))
-    (if noise-sd theta ($concat theta sigma))))
+    (if noise-sd theta ($cat theta sigma))))
 
 (defquery bnn-classification (net x labels prior-sd)
   "A Bayesian neural network for classification: theta ~ Normal(0, PRIOR-SD), the class of each

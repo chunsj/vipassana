@@ -11,3 +11,9 @@
   (mu:prn b)
   (mu:prn ($matmul a b))
   (mu:prn want))
+
+($row)
+(histogram)
+(mean)
+
+($sum)

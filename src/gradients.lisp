@@ -299,8 +299,8 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
                        ((and (null owner) (node-p data)) (%add-adjoint data (aref g start)))))))))
         out))))
 
-(let ((concat (fdefinition '$concat)) (solve (fdefinition '$solve)) (map-fn (fdefinition '$map)))
-  (setf (fdefinition '$concat)
+(let ((concat (fdefinition '$cat)) (solve (fdefinition '$solve)) (map-fn (fdefinition '$map)))
+  (setf (fdefinition '$cat)
         (lambda (&rest items)
           (cond ((and (or (some #'vnode-p items)
                           (and *vector-nodes* (some #'%concat-item-p items)))

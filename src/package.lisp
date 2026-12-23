@@ -101,7 +101,8 @@
                      #:$subvector
                      #:$row
                      #:$col
-                     #:$concat
+                     #:$submatrix
+                     #:$cat
                      #:$map
                      #:$logsumexp
                      #:$softmax

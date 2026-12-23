@@ -475,7 +475,99 @@ positive definite."
   (%tighten (let ((out (make-array (array-dimension m 0))))
               (dotimes (i (length out) out) (setf (aref out i) (aref m i j))))))
 
-(defun $concat (&rest items)
+;;; Sub-matrices.  $SUBMATRIX returns a copy (it is differentiable); the SETF forms of $ROW, $COL
+;;; and $SUBMATRIX write into a matrix in place.  A matrix of vector-mode nodes cannot be written to.
+
+(defun %index-spec (spec n what)
+  "A simple-vector of indices below N for SPEC: NIL (all of them), (:RANGE START END) with START
+defaulting to 0 and END, exclusive, to N, or a list or vector of indices."
+  (let ((idx (cond ((null spec) (loop :for i :below n :collect i))
+                   ((and (consp spec) (eq (first spec) :range))
+                    (destructuring-bind (&optional (start 0) end) (rest spec)
+                      (loop :for i :from start :below (or end n) :collect i)))
+                   ((or (listp spec) (vectorp spec)) (coerce spec 'list))
+                   (t (error "~a: ~s is not NIL, (:RANGE start end) or a sequence of indices" what spec)))))
+    (dolist (i idx)
+      (unless (and (integerp i) (< -1 i n)) (error "~a: index ~s is outside 0..~d" what i (1- n))))
+    (coerce idx 'simple-vector)))
+
+(defun $submatrix (m rows cols)
+  "A copy of the rows ROWS and columns COLS of the matrix M.  Each is NIL (all), (:RANGE start end)
+(END exclusive and optional), or a list or vector of indices, which may repeat or reorder."
+  (cond ((%vp1 m)
+         (let* ((x (%vnode-of m)) (c (second (vnode-dims x)))
+                (ri (%index-spec rows (first (vnode-dims x)) "$SUBMATRIX"))
+                (ci (%index-spec cols c "$SUBMATRIX"))
+                (nr (length ri)) (nc (length ci)))
+           (%vindex x (list nr nc)
+                    (%index-vector (* nr nc)
+                                   (lambda (k) (+ (* (the fixnum (svref ri (floor k nc))) c)
+                                                  (the fixnum (svref ci (mod k nc)))))))))
+        (t (%check-matrix m "$SUBMATRIX")
+           (let* ((ri (%index-spec rows (array-dimension m 0) "$SUBMATRIX"))
+                  (ci (%index-spec cols (array-dimension m 1) "$SUBMATRIX"))
+                  (out (make-array (list (length ri) (length ci)))))
+             (dotimes (i (length ri))
+               (dotimes (j (length ci))
+                 (setf (aref out i j) (aref m (svref ri i) (svref ci j)))))
+             (%tighten out)))))
+
+(defun %settable-matrix (m what)
+  (when (vnode-p m) (error "~a: a matrix of vector-mode nodes cannot be modified in place" what))
+  (%check-matrix m what))
+
+(defun %storable (m x what)
+  "X as an element of the matrix M."
+  (cond ((not (eq (array-element-type m) 'double-float)) x)
+        ((node-p x) (error "~a: an AD node cannot be stored in a double-float matrix" what))
+        (t (float x 1d0))))
+
+(defun (setf $row) (v m i)
+  "Store the vector (or list, or one number for every element) V into row I of the matrix M."
+  (%settable-matrix m "(SETF $ROW)")
+  (let ((c (array-dimension m 1)))
+    (unless (< -1 i (array-dimension m 0)) (error "(SETF $ROW): row ~d of a matrix with ~d rows" i (array-dimension m 0)))
+    (if (%scalar-p v)
+        (dotimes (j c) (setf (aref m i j) (%storable m v "(SETF $ROW)")))
+        (let ((x (coerce v 'simple-vector)))
+          (unless (= (length x) c) (error "(SETF $ROW): ~d values for a row of ~d columns" (length x) c))
+          (dotimes (j c) (setf (aref m i j) (%storable m (svref x j) "(SETF $ROW)")))))
+    v))
+
+(defun (setf $col) (v m j)
+  "Store the vector (or list, or one number for every element) V into column J of the matrix M."
+  (%settable-matrix m "(SETF $COL)")
+  (let ((r (array-dimension m 0)))
+    (unless (< -1 j (array-dimension m 1)) (error "(SETF $COL): column ~d of a matrix with ~d columns" j (array-dimension m 1)))
+    (if (%scalar-p v)
+        (dotimes (i r) (setf (aref m i j) (%storable m v "(SETF $COL)")))
+        (let ((x (coerce v 'simple-vector)))
+          (unless (= (length x) r) (error "(SETF $COL): ~d values for a column of ~d rows" (length x) r))
+          (dotimes (i r) (setf (aref m i j) (%storable m (svref x i) "(SETF $COL)")))))
+    v))
+
+(defun (setf $submatrix) (x m rows cols)
+  "Store X, a matrix with the shape of the selection or one number for every element, into the rows
+ROWS and columns COLS of the matrix M (see $SUBMATRIX for the selections)."
+  (%settable-matrix m "(SETF $SUBMATRIX)")
+  (let* ((ri (%index-spec rows (array-dimension m 0) "(SETF $SUBMATRIX)"))
+         (ci (%index-spec cols (array-dimension m 1) "(SETF $SUBMATRIX)"))
+         (nr (length ri)) (nc (length ci)))
+    (if (%scalar-p x)
+        (dotimes (i nr) (dotimes (j nc) (setf (aref m (svref ri i) (svref ci j)) (%storable m x "(SETF $SUBMATRIX)"))))
+        (progn
+          (unless (and (arrayp x) (= (array-rank x) 2) (= (array-dimension x 0) nr) (= (array-dimension x 1) nc))
+            (error "(SETF $SUBMATRIX): a ~d by ~d selection cannot take ~a" nr nc
+                   (if (arrayp x) (format nil "an array of dimensions ~a" (array-dimensions x)) x)))
+          ;; X is read completely first, so that it may be a part of M itself
+          (let ((tmp (make-array (* nr nc))))
+            (dotimes (k (* nr nc)) (setf (svref tmp k) (row-major-aref x k)))
+            (dotimes (i nr)
+              (dotimes (j nc)
+                (setf (aref m (svref ri i) (svref ci j)) (%storable m (svref tmp (+ (* i nc) j)) "(SETF $SUBMATRIX)")))))))
+    x))
+
+(defun $cat (&rest items)
   "The vector of all the elements of the vectors, lists and numbers ITEMS, in order."
   (%tighten (coerce (loop :for x :in items
                           :append (cond ((%scalar-p x) (list x))

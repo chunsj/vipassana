@@ -35,9 +35,9 @@
   (check "plain ad-gradient still gives arrays" (arrayp out)))
 (check "dimension mismatch is an error" (handler-case (progn (vad-gradient (lambda (q) ($sum ($+ ($exp (v3 q)) (vector 1d0 2d0)))) *q*) nil) (error () t)))
 
-;; ---- vector rules for $concat, $solve, $map
-(agree "concat of vector, scalar, list" (lambda (q) ($sum ($* ($concat (v3 q) (aref q 3) '(1d0 2d0) ($exp (subseq q 4 6))) #(1d0 2d0 3d0 4d0 5d0 6d0 7d0 8d0)))) *q*)
-(agree "concat of two vnodes, then dot" (lambda (q) (let ((c ($concat ($exp (v3 q)) ($sin (v3 q))))) ($dot c c))) *q*)
+;; ---- vector rules for $cat, $solve, $map
+(agree "concat of vector, scalar, list" (lambda (q) ($sum ($* ($cat (v3 q) (aref q 3) '(1d0 2d0) ($exp (subseq q 4 6))) #(1d0 2d0 3d0 4d0 5d0 6d0 7d0 8d0)))) *q*)
+(agree "concat of two vnodes, then dot" (lambda (q) (let ((c ($cat ($exp (v3 q)) ($sin (v3 q))))) ($dot c c))) *q*)
 (agree "solve, vector right-hand side" (lambda (q) (let* ((a (aref q 0)) (b (aref q 1)) (c (aref q 2))
    (m (make-array '(3 3) :initial-contents (list (list ($+ 3 ($* a a)) b 0.2d0) (list 0.5d0 ($+ 2 ($* c c)) b) (list c 0.1d0 ($+ 4 a)))))
    (x ($solve m (vector a c 1d0)))) ($sum ($* x x)))) *q*)
@@ -50,7 +50,7 @@
 (agree "map with a user function" (lambda (q) ($sum ($map (lambda (x) ($* x ($sin x))) ($exp (v3 q))))) *q*)
 (agree "map with a built-in function" (lambda (q) ($sum ($map #'$exp (v3 q)))) *q*)
 (let ((out nil))
-  (vad-gradient (lambda (q) (setf out ($concat ($exp (v3 q)) 1d0)) ($sum out)) *q*)
+  (vad-gradient (lambda (q) (setf out ($cat ($exp (v3 q)) 1d0)) ($sum out)) *q*)
   (check "concat gives a vnode under vad-gradient" (vnode-p out))
   (vad-gradient (lambda (q) (setf out ($solve (make-array '(3 3) :initial-contents '((3d0 1d0 0d0) (1d0 2d0 0.5d0) (0d0 0.5d0 4d0))) ($exp (v3 q)))) ($sum out)) *q*)
   (check "solve gives a vnode under vad-gradient" (vnode-p out)))
