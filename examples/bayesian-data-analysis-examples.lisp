@@ -3,7 +3,8 @@
 ;;;; for #:vipassana (nickname #:vp).
 
 (defpackage #:vipassana-bda-tutorial
-  (:use #:cl #:vipassana)
+  (:use #:common-lisp
+        #:vipassana)
   (:export #:female-births
            #:*newcomb*
            #:normal-unknown

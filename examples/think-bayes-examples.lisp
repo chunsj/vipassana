@@ -3,7 +3,8 @@
 ;;;; *Think Bayes* (2nd ed.), updated for #:vipassana (nickname #:vp).
 
 (defpackage #:vipassana-think-bayes
-  (:use #:cl #:vipassana)
+  (:use #:common-lisp
+        #:vipassana)
   (:export #:cookie-problem
            #:dice-problem
            #:monty-hall-tb

@@ -56,20 +56,40 @@
 ;;;;     pm.gp.Marginal                       (gp xs :lengthscale l :variance v :noise s)
 
 (defpackage #:vipassana-bap2
-  (:use #:cl #:vipassana)
-  (:export #:run-all #:*data-directory*
-           #:ch01-priors-and-data #:ch01-loss-functions
-           #:ch02-coin-flip #:ch02-gaussian-and-robust #:ch02-tips #:ch02-hierarchical-beta-binomial
-           #:ch03-simple-linear-regression #:ch03-robust-regression #:ch03-hierarchical-regression
-           #:ch03-polynomial-regression #:ch03-multiple-regression #:ch03-interactions
+  (:use #:common-lisp
+        #:vipassana)
+  (:export #:run-all
+           #:*data-directory*
+           #:ch01-priors-and-data
+           #:ch01-loss-functions
+           #:ch02-coin-flip
+           #:ch02-gaussian-and-robust
+           #:ch02-tips
+           #:ch02-hierarchical-beta-binomial
+           #:ch03-simple-linear-regression
+           #:ch03-robust-regression
+           #:ch03-hierarchical-regression
+           #:ch03-polynomial-regression
+           #:ch03-multiple-regression
+           #:ch03-interactions
            #:ch03-variable-variance
-           #:ch04-logistic-regression #:ch04-multiple-logistic #:ch04-softmax
-           #:ch04-poisson-and-zip #:ch04-robust-logistic
-           #:ch05-polynomial-comparison #:ch05-bayes-factor #:ch05-regularizing-priors
-           #:ch06-finite-mixture #:ch06-zero-inflated-and-hurdle #:ch06-beta-binomial
-           #:ch06-negative-binomial #:ch06-scale-mixture
-           #:ch07-gp-prior #:ch07-gp-regression
-           #:ch08-inference-engines #:ch08-diagnostics))
+           #:ch04-logistic-regression
+           #:ch04-multiple-logistic
+           #:ch04-softmax
+           #:ch04-poisson-and-zip
+           #:ch04-robust-logistic
+           #:ch05-polynomial-comparison
+           #:ch05-bayes-factor
+           #:ch05-regularizing-priors
+           #:ch06-finite-mixture
+           #:ch06-zero-inflated-and-hurdle
+           #:ch06-beta-binomial
+           #:ch06-negative-binomial
+           #:ch06-scale-mixture
+           #:ch07-gp-prior
+           #:ch07-gp-regression
+           #:ch08-inference-engines
+           #:ch08-diagnostics))
 
 (in-package #:vipassana-bap2)
 

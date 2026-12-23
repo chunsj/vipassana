@@ -17,15 +17,29 @@
 ;;;; samplers are Vipassana's (NUTS unless said otherwise).
 
 (defpackage #:vipassana-dbda
-  (:use #:cl #:vipassana)
+  (:use #:common-lisp
+        #:vipassana)
   (:export #:run-all
-           #:ch06-coin #:ch07-metropolis #:ch09-two-coins #:ch09-therapeutic-touch
-           #:ch09-baseball #:ch10-model-comparison #:ch12-rope
-           #:ch16-two-group-iq #:ch17-simple-regression #:ch17-hierarchical-regression
-           #:ch18-multiple-regression #:ch19-oneway-anova #:ch19-heterogeneous-variance
-           #:ch20-twoway-anova #:ch21-logistic-regression #:ch22-softmax-regression
-           #:ch23-ordinal-probit #:ch24-poisson-contingency
-           #:read-csv #:*data-directory*))
+           #:ch06-coin
+           #:ch07-metropolis
+           #:ch09-two-coins
+           #:ch09-therapeutic-touch
+           #:ch09-baseball
+           #:ch10-model-comparison
+           #:ch12-rope
+           #:ch16-two-group-iq
+           #:ch17-simple-regression
+           #:ch17-hierarchical-regression
+           #:ch18-multiple-regression
+           #:ch19-oneway-anova
+           #:ch19-heterogeneous-variance
+           #:ch20-twoway-anova
+           #:ch21-logistic-regression
+           #:ch22-softmax-regression
+           #:ch23-ordinal-probit
+           #:ch24-poisson-contingency
+           #:read-csv
+           #:*data-directory*))
 
 (in-package #:vipassana-dbda)
 

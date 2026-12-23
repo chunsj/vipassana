@@ -13,7 +13,7 @@
 ;;;; *FEATURES*.
 
 (defpackage #:vipassana-tests
-  (:use #:cl)
+  (:use #:common-lisp)
   (:export #:run))
 
 (in-package #:vipassana-tests)

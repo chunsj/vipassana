@@ -23,13 +23,33 @@
   (:use #:common-lisp
         #:vipassana)
   (:export #:run-examples
-           #:dice #:draw-marbles #:monty-hall #:win-p #:*die*
-           #:evolve #:grow-years #:alive-p #:*fate* #:*growth*
-           #:boys #:disease #:coin-bias #:gaussian-mean
-           #:trans-dimensional-mixture #:varlen
-           #:hmm #:ssm #:ssm-data #:ssm-path #:kalman #:rts-smoother
-           #:placenta-previa #:beta-binomial #:eight-schools
-           #:*schools-y* #:*schools-s*))
+           #:dice
+           #:draw-marbles
+           #:monty-hall
+           #:win-p
+           #:*die*
+           #:evolve
+           #:grow-years
+           #:alive-p
+           #:*fate*
+           #:*growth*
+           #:boys
+           #:disease
+           #:coin-bias
+           #:gaussian-mean
+           #:trans-dimensional-mixture
+           #:varlen
+           #:hmm
+           #:ssm
+           #:ssm-data
+           #:ssm-path
+           #:kalman
+           #:rts-smoother
+           #:placenta-previa
+           #:beta-binomial
+           #:eight-schools
+           #:*schools-y*
+           #:*schools-s*))
 
 (in-package #:vipassana-examples)
 

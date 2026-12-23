@@ -49,13 +49,25 @@
 ;;;; 7 mixture and zero-inflated models; 8 a Gaussian process; 10 grid, Metropolis, NUTS, ADVI.
 
 (defpackage #:vipassana-bap
-  (:use #:cl #:vipassana)
-  (:export #:run-all #:*data-directory*
-           #:ch01-priors-and-data #:ch02-coin-flip #:ch02-gaussian-and-robust #:ch02-tips
-           #:ch03-hierarchical-beta-binomial #:ch04-linear-regression #:ch04-robust-regression
-           #:ch04-logistic-regression #:ch04-count-regression #:ch05-model-comparison
-           #:ch05-bayes-factor #:ch07-gaussian-mixture #:ch07-zero-inflated-poisson
-           #:ch08-gaussian-process #:ch10-inference-engines))
+  (:use #:common-lisp
+        #:vipassana)
+  (:export #:run-all
+           #:*data-directory*
+           #:ch01-priors-and-data
+           #:ch02-coin-flip
+           #:ch02-gaussian-and-robust
+           #:ch02-tips
+           #:ch03-hierarchical-beta-binomial
+           #:ch04-linear-regression
+           #:ch04-robust-regression
+           #:ch04-logistic-regression
+           #:ch04-count-regression
+           #:ch05-model-comparison
+           #:ch05-bayes-factor
+           #:ch07-gaussian-mixture
+           #:ch07-zero-inflated-poisson
+           #:ch08-gaussian-process
+           #:ch10-inference-engines))
 
 (in-package #:vipassana-bap)
 

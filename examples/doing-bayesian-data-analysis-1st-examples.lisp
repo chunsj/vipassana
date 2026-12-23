@@ -44,15 +44,36 @@
 ;;;;     pseudopriors (Chapter 10)       a hand-written Gibbs sampler, CH10-PSEUDOPRIORS
 
 (defpackage #:vipassana-dbda1
-  (:use #:cl #:vipassana)
-  (:export #:run-all #:*data-directory* #:read-csv
-           #:ch05-exact-beta-binomial #:ch06-grid-approximation #:ch07-metropolis
-           #:ch08-two-proportions #:ch09-single-coin #:ch09-two-coins #:ch09-therapeutic-touch
-           #:ch09-multiple-mints #:ch10-pseudopriors #:ch11-stopping-rules #:ch12-rope
-           #:ch12-two-priors #:ch13-sample-size #:ch15-single-group #:ch15-repeated-measures
-           #:ch16-simple-regression #:ch16-repeated-measures #:ch17-multiple-regression
-           #:ch18-oneway-anova #:ch18-two-groups #:ch19-heterogeneous-variance #:ch19-twoway-anova
-           #:ch20-logistic-regression #:ch21-ordinal-probit #:ch22-contingency-table
+  (:use #:common-lisp
+        #:vipassana)
+  (:export #:run-all
+           #:*data-directory*
+           #:read-csv
+           #:ch05-exact-beta-binomial
+           #:ch06-grid-approximation
+           #:ch07-metropolis
+           #:ch08-two-proportions
+           #:ch09-single-coin
+           #:ch09-two-coins
+           #:ch09-therapeutic-touch
+           #:ch09-multiple-mints
+           #:ch10-pseudopriors
+           #:ch11-stopping-rules
+           #:ch12-rope
+           #:ch12-two-priors
+           #:ch13-sample-size
+           #:ch15-single-group
+           #:ch15-repeated-measures
+           #:ch16-simple-regression
+           #:ch16-repeated-measures
+           #:ch17-multiple-regression
+           #:ch18-oneway-anova
+           #:ch18-two-groups
+           #:ch19-heterogeneous-variance
+           #:ch19-twoway-anova
+           #:ch20-logistic-regression
+           #:ch21-ordinal-probit
+           #:ch22-contingency-table
            #:ch23-tools))
 
 (in-package #:vipassana-dbda1)

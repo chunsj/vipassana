@@ -19,11 +19,19 @@
 ;;;; priors; they are not line-by-line translations.
 
 (defpackage #:vipassana-bmh
-  (:use #:cl #:vipassana)
+  (:use #:common-lisp
+        #:vipassana)
   (:export #:run-all
-           #:ch01-sms-changepoint #:ch02-ab-test #:ch02-privacy #:ch02-challenger
-           #:ch03-mixture #:ch04-large-numbers #:ch04-ranking
-           #:ch05-price-is-right #:ch05-stock-loss #:ch06-bandits
+           #:ch01-sms-changepoint
+           #:ch02-ab-test
+           #:ch02-privacy
+           #:ch02-challenger
+           #:ch03-mixture
+           #:ch04-large-numbers
+           #:ch04-ranking
+           #:ch05-price-is-right
+           #:ch05-stock-loss
+           #:ch06-bandits
            #:*data-directory*))
 
 (in-package #:vipassana-bmh)

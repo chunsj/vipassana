@@ -30,11 +30,18 @@
 ;;;; which do not depend on the permutation, than on single weights; EX06 prints both.
 
 (defpackage #:vipassana-nn
-  (:use #:cl #:vipassana)
+  (:use #:common-lisp
+        #:vipassana)
   (:export #:run-all
-           #:ex01-xor #:ex02-regression #:ex03-classification #:ex04-regularization
-           #:ex05-custom-loss #:ex06-bnn-regression #:ex07-bnn-classification
-           #:ex08-map-is-a-prior #:ex09-advi-versus-nuts))
+           #:ex01-xor
+           #:ex02-regression
+           #:ex03-classification
+           #:ex04-regularization
+           #:ex05-custom-loss
+           #:ex06-bnn-regression
+           #:ex07-bnn-classification
+           #:ex08-map-is-a-prior
+           #:ex09-advi-versus-nuts))
 
 (in-package #:vipassana-nn)
 

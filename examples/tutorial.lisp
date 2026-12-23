@@ -69,7 +69,8 @@
 ;; In the REPL, type (in-package :vipassana-tutorial) or press C-c M-p, or just
 ;; evaluate things from this buffer: SLIME and SLY use the buffer's package.
 (defpackage #:vipassana-tutorial
-  (:use #:cl #:vipassana))
+  (:use #:common-lisp
+        #:vipassana))
 
 (in-package #:vipassana-tutorial)
 
