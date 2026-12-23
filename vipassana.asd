@@ -11,6 +11,7 @@
                 :serial t
                 :components ((:file "package")
                              (:file "base")
+                             (:file "simd")
                              (:file "numerics")
                              (:file "dollar-ops")
                              (:file "array-ops")

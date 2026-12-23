@@ -20,13 +20,17 @@ Put the repository where ASDF can find it (for example ~/common-lisp/ or
 The package is vipassana, with the nickname vp.
 
 The code is in src/, one file per area, loaded in the order given in vipassana.asd
-(package, base, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
+(package, base, simd, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
 distributions, multivariate, runtime, more-distributions, exact-inference, hmc, nuts,
 gibbs, smc, pmcmc, advi, doquery, diagnostics, neural-networks). The top-level
 vipassana.lisp lists them too and describes each, and (load "vipassana.lisp") still
 works without ASDF, loading the sources. Adding a file means adding it to
 vipassana.asd and to *vipassana-source-files* in vipassana.lisp; tests/24-source-files.lisp
 fails if the two lists and src/ disagree.
+Matrix products use SSE2 two-lane double vectors through SBCL's sb-simd contrib when the
+build is SBCL on x86-64 and (require :sb-simd) succeeds (src/simd.lisp); (simd-available-p) says
+whether it did. Anywhere else the original scalar loops run, and so they do with
+(let ((*use-simd* nil)) ...). The two give identical numbers; tests/25-simd.lisp checks it.
 Loading the library prints nothing. The example models live in basic-examples.lisp (package vipassana-examples);
 after loading it, (vipassana-examples:run-examples) runs them all.
 
@@ -141,7 +145,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 24 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 25 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes

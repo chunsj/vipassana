@@ -270,7 +270,7 @@ when an argument array holds nodes."
         out)
       (%matvec-plain m v)))
 
-(defun %mm-nn (a b y r k c)
+(defun %mm-nn-scalar (a b y r k c)
   "Y (R by C) += A (R by K) B (K by C), all row-major."
   (declare (type %dvec a b y) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
   (dotimes (i r)
@@ -294,7 +294,7 @@ when an argument array holds nodes."
                    (dotimes (j c) (incf (aref y (+ yo j)) (* a0 (aref b (+ b0 j))))))
                  (incf l))))))
 
-(defun %mm-nt (g b adj r k c)
+(defun %mm-nt-scalar (g b adj r k c)
   "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products."
   (declare (type %dvec g b adj) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
   (dotimes (i r)
@@ -310,7 +310,7 @@ when an argument array holds nodes."
           (when (< j c) (incf s0 (* (aref g (+ go j)) (aref b (+ bo j)))))
           (incf (aref adj (+ (* i k) l)) (+ s0 s1)))))))
 
-(defun %mm-tn (a g adj r k c)
+(defun %mm-tn-scalar (a g adj r k c)
   "ADJ (K by C) += A' G where A is R by K and G is R by C."
   (declare (type %dvec a g adj) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
   (dotimes (i r)
@@ -321,6 +321,25 @@ when an argument array holds nodes."
           (declare (type double-float ail) (type %dim jo))
           (unless (zerop ail)
             (dotimes (j c) (incf (aref adj (+ jo j)) (* ail (aref g (+ go j)))))))))))
+
+;;; The matrix-product kernels use the SSE2 versions of src/simd.lisp when this build has them.
+;;; NT and TN run along the C dimension, so they stay scalar when C is too narrow to fill a vector.
+
+(defun %mm-nn (a b y r k c)
+  "Y (R by C) += A (R by K) B (K by C), all row-major."
+  #+vipassana-sse2 (if *use-simd* (%simd-mm-nn a b y r k c) (%mm-nn-scalar a b y r k c))
+  #-vipassana-sse2 (%mm-nn-scalar a b y r k c))
+
+(defun %mm-nt (g b adj r k c)
+  "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products."
+  #+vipassana-sse2 (if (and *use-simd* (>= c 4)) (%simd-mm-nt g b adj r k c) (%mm-nt-scalar g b adj r k c))
+  #-vipassana-sse2 (%mm-nt-scalar g b adj r k c))
+
+(defun %mm-tn (a g adj r k c)
+  "ADJ (K by C) += A' G where A is R by K and G is R by C."
+  #+vipassana-sse2 (if (and *use-simd* (>= c 4)) (%simd-mm-tn a g adj r k c) (%mm-tn-scalar a g adj r k c))
+  #-vipassana-sse2 (%mm-tn-scalar a g adj r k c))
+
 
 (defun %vmatmul (a b)
   (multiple-value-bind (xa ca oa da) (%operand a)

@@ -85,6 +85,7 @@
 ;;;; checks that the two agree and that no file in src/ is missing from them):
 ;;;;   package            the package and its exports
 ;;;;   base               types and forward declarations
+;;;;   simd               SSE2 matrix-product kernels (SBCL on x86-64 with the sb-simd contrib; else nothing)
 ;;;;   numerics           reverse-mode AD: nodes, the tape, scalar rules
 ;;;;   dollar-ops         the $ operations on numbers, complex numbers and nodes
 ;;;;   array-ops          vector nodes, matrices and the larger array toolkit under AD
@@ -108,7 +109,7 @@
 (in-package #:cl-user)
 
 (defparameter *vipassana-source-files*
-  '("package" "base" "numerics" "dollar-ops" "array-ops" "linalg" "optimization" "gradients"
+  '("package" "base" "simd" "numerics" "dollar-ops" "array-ops" "linalg" "optimization" "gradients"
     "distributions" "multivariate" "runtime" "more-distributions" "exact-inference" "hmc" "nuts"
     "gibbs" "smc" "pmcmc" "advi" "doquery" "diagnostics" "neural-networks")
   "The files of src/, in load order.")
