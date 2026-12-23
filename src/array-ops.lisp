@@ -57,30 +57,30 @@ arithmetic on triangular matrices, O(n^3)."
     ;; the inverse of L, column by column
     (dotimes (j n)
       (setf (aref linv j j) (/ 1d0 (aref l j j)))
-      (loop for i of-type fixnum from (1+ j) below n
-            do (let ((acc 0d0))
+      (loop :for i :of-type fixnum :from (1+ j) :below n
+            :do (let ((acc 0d0))
                  (declare (type double-float acc))
-                 (loop for k of-type fixnum from j below i do (incf acc (* (aref l i k) (aref linv k j))))
+                 (loop :for k :of-type fixnum :from j :below i :do (incf acc (* (aref l i k) (aref linv k j))))
                  (setf (aref linv i j) (/ (- acc) (aref l i i))))))
     ;; P = Phi(L^T Lbar)
     (dotimes (i n)
       (dotimes (j (1+ i))
         (let ((acc 0d0))
           (declare (type double-float acc))
-          (loop for k of-type fixnum from i below n do (incf acc (* (aref l k i) (aref lbar k j))))
+          (loop :for k :of-type fixnum :from i :below n :do (incf acc (* (aref l k i) (aref lbar k j))))
           (setf (aref p i j) (if (= i j) (* 0.5d0 acc) acc)))))
     ;; tmp = P Linv, S = Linv^T tmp (both factors lower triangular)
     (dotimes (i n)
       (dotimes (j (1+ i))
         (let ((acc 0d0))
           (declare (type double-float acc))
-          (loop for k of-type fixnum from j to i do (incf acc (* (aref p i k) (aref linv k j))))
+          (loop :for k :of-type fixnum :from j :to i :do (incf acc (* (aref p i k) (aref linv k j))))
           (setf (aref tmp i j) acc))))
     (dotimes (i n)
       (dotimes (j n)
         (let ((acc 0d0))
           (declare (type double-float acc))
-          (loop for k of-type fixnum from (max i j) below n do (incf acc (* (aref linv k i) (aref tmp k j))))
+          (loop :for k :of-type fixnum :from (max i j) :below n :do (incf acc (* (aref linv k i) (aref tmp k j))))
           (setf (aref s i j) acc))))
     s))
 
@@ -276,8 +276,8 @@ when an argument array holds nodes."
   (dotimes (i r)
     (let ((yo (* i c)) (ao (* i k)) (l 0))
       (declare (type %dim yo ao l))
-      (loop while (<= (+ l 4) k)
-            do (let ((a0 (aref a (+ ao l))) (a1 (aref a (+ ao l 1)))
+      (loop :while (<= (+ l 4) k)
+            :do (let ((a0 (aref a (+ ao l))) (a1 (aref a (+ ao l 1)))
                      (a2 (aref a (+ ao l 2))) (a3 (aref a (+ ao l 3)))
                      (b0 (* l c)) (b1 (* (+ l 1) c)) (b2 (* (+ l 2) c)) (b3 (* (+ l 3) c)))
                  (declare (type double-float a0 a1 a2 a3) (type %dim b0 b1 b2 b3))
@@ -287,8 +287,8 @@ when an argument array holds nodes."
                             (* a0 (aref b (+ b0 j))) (* a1 (aref b (+ b1 j)))
                             (* a2 (aref b (+ b2 j))) (* a3 (aref b (+ b3 j))))))
                  (incf l 4)))
-      (loop while (< l k)
-            do (let ((a0 (aref a (+ ao l))) (b0 (* l c)))
+      (loop :while (< l k)
+            :do (let ((a0 (aref a (+ ao l))) (b0 (* l c)))
                  (declare (type double-float a0) (type %dim b0))
                  (unless (zerop a0)
                    (dotimes (j c) (incf (aref y (+ yo j)) (* a0 (aref b (+ b0 j))))))
@@ -303,8 +303,8 @@ when an argument array holds nodes."
       (dotimes (l k)
         (let ((bo (* l c)) (s0 0d0) (s1 0d0) (j 0))
           (declare (type %dim bo j) (type double-float s0 s1))
-          (loop while (<= (+ j 2) c)
-                do (incf s0 (* (aref g (+ go j)) (aref b (+ bo j))))
+          (loop :while (<= (+ j 2) c)
+                :do (incf s0 (* (aref g (+ go j)) (aref b (+ bo j))))
                    (incf s1 (* (aref g (+ go j 1)) (aref b (+ bo j 1))))
                    (incf j 2))
           (when (< j c) (incf s0 (* (aref g (+ go j)) (aref b (+ bo j)))))
@@ -458,8 +458,8 @@ positive definite."
 
 (defun $concat (&rest items)
   "The vector of all the elements of the vectors, lists and numbers ITEMS, in order."
-  (%tighten (coerce (loop for x in items
-                          append (cond ((%scalar-p x) (list x))
+  (%tighten (coerce (loop :for x :in items
+                          :append (cond ((%scalar-p x) (list x))
                                        ((listp x) x)
                                        (t (coerce x 'list))))
                     'simple-vector)))
@@ -476,7 +476,7 @@ operations).  The result is a vector or matrix."
   "The largest real part among the elements of the vector (or vnode) V."
   (if (vnode-p v)
       (reduce #'max (vnode-value v))
-      (loop for x across v maximize (realpart (%val x)))))
+      (loop :for x :across v :maximize (realpart (%val x)))))
 
 (defun $logsumexp (v)
   "log of the sum of exp of the elements of V, computed without overflow."
@@ -506,21 +506,21 @@ $SOLVE-SPD for a symmetric positive-definite A."
       (dotimes (j m) (setf (aref r i j) (if vector-p (aref b i) (aref b i j)))))
     (dotimes (k n)
       (let ((p k))
-        (loop for i from (1+ k) below n
-              when (> (abs (realpart (%val (aref w i k)))) (abs (realpart (%val (aref w p k))))) do (setf p i))
+        (loop :for i :from (1+ k) :below n
+              :when (> (abs (realpart (%val (aref w i k)))) (abs (realpart (%val (aref w p k))))) :do (setf p i))
         (when (zerop (%val (aref w p k))) (error "$SOLVE: the matrix is singular"))
         (unless (= p k)
           (dotimes (j n) (rotatef (aref w k j) (aref w p j)))
           (dotimes (j m) (rotatef (aref r k j) (aref r p j))))
-        (loop for i from (1+ k) below n
-              do (let ((f (%div2 (aref w i k) (aref w k k))))
-                   (loop for j from k below n do (setf (aref w i j) (%sub2 (aref w i j) (%mul2 f (aref w k j)))))
+        (loop :for i :from (1+ k) :below n
+              :do (let ((f (%div2 (aref w i k) (aref w k k))))
+                   (loop :for j :from k :below n :do (setf (aref w i j) (%sub2 (aref w i j) (%mul2 f (aref w k j)))))
                    (dotimes (j m) (setf (aref r i j) (%sub2 (aref r i j) (%mul2 f (aref r k j)))))))))
     (let ((x (make-array (list n m))))
-      (loop for i from (1- n) downto 0
-            do (dotimes (c m)
+      (loop :for i :from (1- n) :downto 0
+            :do (dotimes (c m)
                  (let ((s (aref r i c)))
-                   (loop for j from (1+ i) below n do (setf s (%sub2 s (%mul2 (aref w i j) (aref x j c)))))
+                   (loop :for j :from (1+ i) :below n :do (setf s (%sub2 s (%mul2 (aref w i j) (aref x j c)))))
                    (setf (aref x i c) (%div2 s (aref w i i))))))
       (if vector-p
           (%tighten (let ((v (make-array n))) (dotimes (i n v) (setf (aref v i) (aref x i 0)))))

@@ -103,16 +103,16 @@ mixture has no local :LMH kernel and is redrawn from the prior."
 (defun %lower-bound (vec x)
   "The first index of the sorted vector VEC whose element is >= X (length if none)."
   (let ((lo 0) (hi (length vec)))
-    (loop while (< lo hi)
-          do (let ((mid (ash (+ lo hi) -1)))
+    (loop :while (< lo hi)
+          :do (let ((mid (ash (+ lo hi) -1)))
                (if (< (aref vec mid) x) (setf lo (1+ mid)) (setf hi mid))))
     lo))
 
 (defun %upper-bound (vec x)
   "The first index of the sorted vector VEC whose element is > X (length if none)."
   (let ((lo 0) (hi (length vec)))
-    (loop while (< lo hi)
-          do (let ((mid (ash (+ lo hi) -1)))
+    (loop :while (< lo hi)
+          :do (let ((mid (ash (+ lo hi) -1)))
                (if (<= (aref vec mid) x) (setf lo (1+ mid)) (setf hi mid))))
     lo))
 
@@ -205,9 +205,9 @@ read the result."
                         e)))))))
     (let ((k (1- (length edges))))
       (when (< k 1) (error "HISTOGRAM: needs at least two edges"))
-      (loop for i below k
-            unless (< (aref edges i) (aref edges (1+ i)))
-              do (error "HISTOGRAM: the bin edges must be strictly increasing"))
+      (loop :for i :below k
+            :unless (< (aref edges i) (aref edges (1+ i)))
+              :do (error "HISTOGRAM: the bin edges must be strictly increasing"))
       (let ((counts (make-array k :initial-element 0)) (total 0))
         (dolist (x xs)
           (when (and (>= x (aref edges 0)) (<= x (aref edges k)))
@@ -292,10 +292,10 @@ values within 10 bandwidths of the point, found by binary search."
                      (dbl bandwidth))
                     ((member bandwidth '(:silverman :scott)) (%kde-rule-bandwidth sorted bandwidth))
                     (t (error "KDE: BANDWIDTH must be a positive number, :SILVERMAN or :SCOTT, got ~s" bandwidth))))
-           (images (loop for x across sorted
-                         collect x
-                         when lo collect (- (* 2 lo) x)
-                         when hi collect (- (* 2 hi) x)))
+           (images (loop :for x :across sorted
+                         :collect x
+                         :when lo :collect (- (* 2 lo) x)
+                         :when hi :collect (- (* 2 hi) x)))
            (points (sort (coerce images 'vector) #'<))
            (sd (%sample-sd xs)))
       (make-instance 'kde-dist :data sorted :points points :bandwidth h :lower lo :upper hi
@@ -321,8 +321,8 @@ values within 10 bandwidths of the point, found by binary search."
                (to (%upper-bound pts (+ xv (* 10 h)))))
           (when (>= from to) (setf from 0 to (length pts)))      ; far from every value: use them all
           (let ((terms (make-array (- to from))))
-            (loop for i from from below to
-                  do (let ((z ($/ ($- x (aref pts i)) h)))
+            (loop :for i :from from :below to
+                  :do (let ((z ($/ ($- x (aref pts i)) h)))
                        (setf (aref terms (- i from)) ($* -0.5d0 z z))))
             ($- ($logsumexp (%tighten terms))
                 (log (* (length (%kde-data d)) h (sqrt (* 2 pi)))))))))))
@@ -366,9 +366,9 @@ during a trajectory and moves it with Metropolis-Hastings."
 
 (defmethod support ((d categorical-vector-dist))
   (let ((ps (categorical-probs d)))
-    (loop for i below (length ps)
-          for p = (dbl (%val (aref ps i)))
-          when (> p 0) collect (cons i p))))
+    (loop :for i :below (length ps)
+          :for p := (dbl (%val (aref ps i)))
+          :when (> p 0) :collect (cons i p))))
 
 ;;; Gaussian-process helpers: covariance matrices of one-dimensional inputs.
 

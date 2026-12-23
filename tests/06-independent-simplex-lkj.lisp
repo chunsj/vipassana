@@ -27,7 +27,7 @@
   (check "data may be a list" (near (log-pdf d '(0.5d0 1.5d0 -1d0)) (log-pdf d #(0.5d0 1.5d0 -1d0)) 1d-13))
   (check "wrong length is NIL" (null (log-pdf d #(0.5d0 1.5d0))))
   (check "out-of-support component gives NIL" (null (log-pdf (gamma #(1d0 2d0) 1d0) #(1d0 -1d0))))
-  (let ((xs (loop repeat 20000 collect (draw d))))
+  (let ((xs (loop :repeat 20000 :collect (draw d))))
     (check "draws have the right means" (every (lambda (i m) (near (mean (comp xs i)) m .05d0)) '(0 1 2) '(0d0 1d0 2d0))))
   (check "different parameter-vector lengths are an error" (handler-case (progn (normal #(0d0 1d0) #(1d0 2d0 3d0)) nil) (error () t))))
 (check "all vectorised constructors build" (every (lambda (d) (typep d 'independent-dist))
@@ -44,7 +44,7 @@
 (defparameter *ys* (coerce '(2.1d0 3.9d0 6.2d0 7.8d0 10.1d0 12.2d0 13.8d0 16.1d0) 'vector))
 (defquery reg-loop (xs ys)
   (let* ((a (sample (normal 0 10))) (b (sample (normal 0 10))) (s (sample (half-cauchy 2))))
-    (loop for x across xs for y across ys do (observe (normal ($+ a ($* b x)) s) y))
+    (loop :for x :across xs :for y :across ys :do (observe (normal ($+ a ($* b x)) s) y))
     (list a b s)))
 (defquery reg-vec (xs ys)
   (let* ((a (sample (normal 0 10))) (b (sample (normal 0 10))) (s (sample (half-cauchy 2))))
@@ -88,7 +88,7 @@
   (check "vector-valued Dirichlet used with $ operations: HMC = importance sampling" (near hm im .03d0) (format nil "~,4f vs ~,4f" hm im)))
 
 ;; ---------------- 3. LKJ-Cholesky
-(let* ((d (lkj-cholesky 3 2d0)) (ls (loop repeat 40000 collect (draw d))))
+(let* ((d (lkj-cholesky 3 2d0)) (ls (loop :repeat 40000 :collect (draw d))))
   (flet ((corr (l i j) (let ((s 0d0)) (dotimes (k 3 s) (incf s (* (aref l i k) (aref l j k)))))))
     (check "LKJ draws are Cholesky factors of correlation matrices" (every (lambda (l) (and (near (corr l 0 0) 1d0 1d-12) (near (corr l 1 1) 1d0 1d-12) (near (corr l 2 2) 1d0 1d-12))) (subseq ls 0 100)))
     (check "LKJ(2), n=3: mean correlation 0, variance 1/(2 eta + n - 1) = 1/6"
@@ -101,7 +101,7 @@
   (check "LKJ n=2 log-pdf is the normalised density of rho"
          (near (log-pdf d l) (- (* (1- eta) (log (- 1 (* rho rho)))) (* (1- (* 2 eta)) (log 2d0)) (log-beta eta eta)) 1d-12)))
 ;; for n = 3 the density is proportional to prod L_ii^(n-i+2 eta-2), i from 2: constant offset
-(let* ((n 3) (eta 1.7d0) (d (lkj-cholesky n eta)) (offsets (loop repeat 6 collect (let* ((l (draw d)) (kern (+ (* (+ (- n 2) (* 2 eta) -2) (log (aref l 1 1))) (* (+ (- n 3) (* 2 eta) -2) (log (aref l 2 2)))))) (- (log-pdf d l) kern)))))
+(let* ((n 3) (eta 1.7d0) (d (lkj-cholesky n eta)) (offsets (loop :repeat 6 :collect (let* ((l (draw d)) (kern (+ (* (+ (- n 2) (* 2 eta) -2) (log (aref l 1 1))) (* (+ (- n 3) (* 2 eta) -2) (log (aref l 2 2)))))) (- (log-pdf d l) kern)))))
   (check "LKJ n=3 log-pdf = prod L_ii^(n-i+2eta-2) up to a constant" (every (lambda (o) (near o (first offsets) 1d-10)) offsets) (format nil "offset ~,6f" (first offsets))))
 (defquery lkj-prior () (sample (lkj-cholesky 3 2d0)))
 (let* ((ls (flat (hmc 'lkj-prior '() :samples 5000))))
@@ -128,7 +128,7 @@
 (let* ((s (mat (wref :s) 3)) (x (mat (wref :x) 3)) (w (wishart 5.5d0 s)) (iw (inverse-wishart 5.5d0 s)))
   (check "Wishart log-pdf vs scipy" (near (log-pdf w x) (wref :wish) 1d-11) (format nil "~,10f vs ~,10f" (log-pdf w x) (wref :wish)))
   (check "inverse-Wishart log-pdf vs scipy" (near (log-pdf iw x) (wref :iwish) 1d-11) (format nil "~,10f vs ~,10f" (log-pdf iw x) (wref :iwish)))
-  (let ((ws (loop repeat 30000 collect (draw w))) (is (loop repeat 60000 collect (draw iw))))
+  (let ((ws (loop :repeat 30000 :collect (draw w))) (is (loop :repeat 60000 :collect (draw iw))))
     (let ((target (make-array '(3 3)))) (dotimes (i 9) (setf (row-major-aref target i) (* 5.5d0 (row-major-aref s i))))
       (check "Wishart draws: mean nu S" (< (maxdiff (mean-matrix ws 3) target) .12d0) (format nil "~,3f" (maxdiff (mean-matrix ws 3) target))))
     (let ((target (make-array '(3 3)))) (dotimes (i 9) (setf (row-major-aref target i) (/ (row-major-aref s i) (- 5.5d0 3 1))))

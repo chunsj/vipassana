@@ -103,9 +103,9 @@ arguments with a positive real part."
         (let* ((x (- x 1d0))
                (a 0.99999999999980993d0)
                (tt (+ x 7.5d0)))
-          (loop for c across *lanczos*
-                for i from 1
-                do (incf a (/ c (+ x i))))
+          (loop :for c :across *lanczos*
+                :for i :from 1
+                :do (incf a (/ c (+ x i))))
           (+ (* 0.5d0 (log (* 2d0 pi)))
              (* (+ x 0.5d0) (log tt))
              (- tt)
@@ -118,7 +118,7 @@ arguments with a positive real part."
 (defun binomial-coefficient (n k)
   "Exact integer C(n,k)."
   (let ((k (min k (- n k))) (c 1))
-    (loop for i from 1 to k do (setf c (/ (* c (- (1+ n) i)) i)))
+    (loop :for i :from 1 :to k :do (setf c (/ (* c (- (1+ n) i)) i)))
     c))
 
 (defun gamma-sample (k)
@@ -140,14 +140,14 @@ arguments with a positive real part."
   "A draw from Poisson(LAM).  Large rates are split into chunks of at most 30
 so that exp(-rate) cannot underflow."
   (let ((total 0) (lam (dbl lam)))
-    (loop while (> lam 0d0)
-          do (let* ((chunk (min lam 30d0))
+    (loop :while (> lam 0d0)
+          :do (let* ((chunk (min lam 30d0))
                     (limit (exp (- chunk)))
                     (p 1d0)
                     (k -1))
-               (loop do (incf k)
+               (loop :do (incf k)
                         (setf p (* p (random 1d0)))
-                     while (> p limit))
+                     :while (> p limit))
                (incf total k)
                (decf lam chunk)))
     total))

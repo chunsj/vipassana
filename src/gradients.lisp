@@ -171,21 +171,21 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
     (dotimes (k n)
       (let ((p k) (big (abs (aref lu (+ (* k n) k)))))
         (declare (type fixnum p) (type double-float big))
-        (loop for i of-type fixnum from (1+ k) below n
-              do (let ((v (abs (aref lu (+ (* i n) k))))) (when (> v big) (setf big v p i))))
+        (loop :for i :of-type fixnum :from (1+ k) :below n
+              :do (let ((v (abs (aref lu (+ (* i n) k))))) (when (> v big) (setf big v p i))))
         (when (zerop big) (error "$SOLVE: the matrix is singular"))
         (unless (= p k)
           (dotimes (j n) (rotatef (aref lu (+ (* k n) j)) (aref lu (+ (* p n) j))))
           (rotatef (aref perm k) (aref perm p)))
         (let ((pivot (aref lu (+ (* k n) k))))
           (declare (type double-float pivot))
-          (loop for i of-type fixnum from (1+ k) below n
-                do (let ((f (/ (aref lu (+ (* i n) k)) pivot)))
+          (loop :for i :of-type fixnum :from (1+ k) :below n
+                :do (let ((f (/ (aref lu (+ (* i n) k)) pivot)))
                      (declare (type double-float f))
                      (setf (aref lu (+ (* i n) k)) f)
                      (unless (zerop f)
-                       (loop for j of-type fixnum from (1+ k) below n
-                             do (decf (aref lu (+ (* i n) j)) (* f (aref lu (+ (* k n) j)))))))))))
+                       (loop :for j :of-type fixnum :from (1+ k) :below n
+                             :do (decf (aref lu (+ (* i n) j)) (* f (aref lu (+ (* k n) j)))))))))))
     (values lu perm)))
 
 (defun %lu-solve (lu perm n b m transpose)
@@ -204,11 +204,11 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
                 (dotimes (k i) (decf sum (* (aref lu (+ (* i n) k)) (aref x (+ (* k m) c)))))
                 (setf (aref x (+ (* i m) c)) sum)))
             ;; U x = y
-            (loop for i of-type fixnum from (1- n) downto 0
-                  do (let ((sum (aref x (+ (* i m) c))))
+            (loop :for i :of-type fixnum :from (1- n) :downto 0
+                  :do (let ((sum (aref x (+ (* i m) c))))
                        (declare (type double-float sum))
-                       (loop for k of-type fixnum from (1+ i) below n
-                             do (decf sum (* (aref lu (+ (* i n) k)) (aref x (+ (* k m) c)))))
+                       (loop :for k :of-type fixnum :from (1+ i) :below n
+                             :do (decf sum (* (aref lu (+ (* i n) k)) (aref x (+ (* k m) c)))))
                        (setf (aref x (+ (* i m) c)) (/ sum (aref lu (+ (* i n) i)))))))
           (let ((w (make-array n :element-type 'double-float)))
             (declare (type (simple-array double-float (*)) w))
@@ -219,11 +219,11 @@ copy is factored).  Returns (values LU PERM); row I of P A is row PERM[I] of A."
                 (dotimes (k i) (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
                 (setf (aref w i) (/ sum (aref lu (+ (* i n) i))))))
             ;; L' v = w
-            (loop for i of-type fixnum from (1- n) downto 0
-                  do (let ((sum (aref w i)))
+            (loop :for i :of-type fixnum :from (1- n) :downto 0
+                  :do (let ((sum (aref w i)))
                        (declare (type double-float sum))
-                       (loop for k of-type fixnum from (1+ i) below n
-                             do (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
+                       (loop :for k :of-type fixnum :from (1+ i) :below n
+                             :do (decf sum (* (aref lu (+ (* k n) i)) (aref w k))))
                        (setf (aref w i) sum)))
             ;; x = P' v
             (dotimes (i n) (setf (aref x (+ (* (aref perm i) m) c)) (aref w i))))))

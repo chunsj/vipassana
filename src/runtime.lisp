@@ -36,8 +36,8 @@ NIL if :HMC does not move it."
     (iid-dist (let ((b (hmc-dim (iid-base dist)))) (and b (* b (iid-n dist)))))
     (beta-vec-dist (vd-n dist))
     (independent-dist (let ((total 0))
-                        (loop for e across (independent-dists dist)
-                              do (let ((k (hmc-dim e)))
+                        (loop :for e :across (independent-dists dist)
+                              :do (let ((k (hmc-dim e)))
                                    (if k (incf total k) (return-from hmc-dim nil))))
                         total))
     (dirichlet-dist (1- (length (alphas dist))))
@@ -92,8 +92,8 @@ NIL if :HMC does not move it."
 (defun %corr-from-u (u start n)
   (let ((l (make-array (list n n) :initial-element 0d0)) (k start) (lj 0))
     (setf (aref l 0 0) 1d0)
-    (loop for i from 1 below n
-          do (let ((cum 0))
+    (loop :for i :from 1 :below n
+          :do (let ((cum 0))
                (dotimes (j i)
                  (let* ((z ($tanh (aref u k)))
                         (s ($sqrt ($- 1 cum)))
@@ -107,8 +107,8 @@ NIL if :HMC does not move it."
 
 (defun %corr-to-u (l u start n)
   (let ((k start))
-    (loop for i from 1 below n
-          do (let ((cum 0d0))
+    (loop :for i :from 1 :below n
+          :do (let ((cum 0d0))
                (dotimes (j i)
                  (let* ((v (dbl (aref l i j)))
                         (z (max (- 1d-12 1d0) (min (- 1d0 1d-12) (/ v (sqrt (- 1d0 cum)))))))

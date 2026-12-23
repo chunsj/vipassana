@@ -85,7 +85,7 @@ results every time (SBCL)."
 
 (defun draws (dist n)
   "A list of N independent draws from the distribution DIST."
-  (loop repeat n collect (draw dist)))
+  (loop :repeat n :collect (draw dist)))
 
 (defun dvec (list)
   "A vector of double floats from a list of numbers.  The library computes fastest,
@@ -124,8 +124,8 @@ echoes each with its value.  Evaluate an example on its own with C-x C-e after i
 last parenthesis; it is an ordinary form."
   (if (or (member :vipassana-tutorial-run *features*)
           (not (or *compile-file-truename* *load-truename*)))
-      `(progn ,@(loop for e in examples
-                      collect `(progn (%echo-form ',e)
+      `(progn ,@(loop :for e :in examples
+                      :collect `(progn (%echo-form ',e)
                                       (multiple-value-call #'%echo-values ,e))))
       nil))
 
@@ -220,17 +220,17 @@ last parenthesis; it is an ordinary form."
 ;; The model: pick a coin bias from a uniform prior, then flip the coin n times.
 (defquery coin-simulator (n)
   (let* ((theta (sample (beta 1 1)))                 ; unknown bias, uniform on (0,1)
-         (flips (loop repeat n collect (sample (flip theta)))))
+         (flips (loop :repeat n :collect (sample (flip theta)))))
     (list theta (count t flips))))                   ; the bias and the number of heads
 
 (try
   ;; Each call is one imagined world: a bias and the heads it produced.
   (coin-simulator 10)
-  (loop repeat 6 collect (coin-simulator 10))
+  (loop :repeat 6 :collect (coin-simulator 10))
 
   ;; With a uniform prior on the bias, the number of heads in 10 flips is
   ;; uniform on 0..10.  Check by simulation: each count should be near 1/11.
-  (sort (frequencies (loop repeat 4400 collect (second (coin-simulator 10))))
+  (sort (frequencies (loop :repeat 4400 :collect (second (coin-simulator 10))))
         #'< :key #'car))
 
 ;;; Read the model again.  There is no probability calculus in it: it is a
@@ -433,7 +433,7 @@ weights: N when the weights are equal, near 1 when one run has all the weight."
     (observe (binomial flips theta) heads)
     theta))
 
-(defparameter *grid* (loop for i from 1 to 99 collect (/ i 100d0)))
+(defparameter *grid* (loop :for i :from 1 :to 99 :collect (/ i 100d0)))
 
 (try
   (let ((d (doquery :enumerate #'coin-on-a-grid (list *grid* 15 50))))
@@ -571,7 +571,7 @@ data are the same on every machine and every run."
 
 (defparameter *line-data*
   (with-seed (3)
-    (let* ((xs (dvec (loop repeat 50 collect (- (random 4d0) 2d0))))
+    (let* ((xs (dvec (loop :repeat 50 :collect (- (random 4d0) 2d0))))
            (ys (dvec (map 'list (lambda (x) (+ 1 (* 2 x) (* 0.5d0 (draw (normal 0 1)))))
                           xs))))
       (list xs ys)))
@@ -609,8 +609,8 @@ data are the same on every machine and every run."
 (defun least-squares-line (xs ys)
   "Intercept and slope of the least-squares line, for comparison."
   (let* ((n (length xs)) (mx (/ (reduce #'+ xs) n)) (my (/ (reduce #'+ ys) n))
-         (sxy (loop for x across xs for y across ys sum (* (- x mx) (- y my))))
-         (sxx (loop for x across xs sum (expt (- x mx) 2)))
+         (sxy (loop :for x :across xs :for y :across ys :sum (* (- x mx) (- y my))))
+         (sxx (loop :for x :across xs :sum (expt (- x mx) 2)))
          (b (/ sxy sxx)))
     (list :alpha (- my (* b mx)) :beta b)))
 
@@ -651,9 +651,9 @@ data are the same on every machine and every run."
   (let ((alpha (sample (normal 0 10)))
         (beta (sample (normal 0 10)))
         (sigma (sample (half-normal 5))))
-    (loop for x across xs
-          for y across ys
-          do (observe (normal (+ alpha (* beta x)) sigma) y))      ; plain + and *
+    (loop :for x :across xs
+          :for y :across ys
+          :do (observe (normal (+ alpha (* beta x)) sigma) y))      ; plain + and *
     (list alpha beta sigma)))
 
 (try
@@ -677,11 +677,11 @@ data are the same on every machine and every run."
 
 (defparameter *multi-data*
   (with-seed (8)
-    (let* ((rows (loop repeat 100 collect (loop repeat 3 collect (draw (normal 0 1)))))
+    (let* ((rows (loop :repeat 100 :collect (loop :repeat 3 :collect (draw (normal 0 1)))))
            (truth (dvec '(0.5 -1 2)))
            (x ($matrix rows))
-           (ys (dvec (loop for row in rows
-                           collect (+ 3 (loop for v in row for b across truth sum (* v b))
+           (ys (dvec (loop :for row :in rows
+                           :collect (+ 3 (loop :for v :in row :for b :across truth :sum (* v b))
                                       (draw (normal 0 1)))))))
       (list x ys)))
   "(X y): X a 100 by 3 matrix, y a vector of 100.")
@@ -700,8 +700,8 @@ data are the same on every machine and every run."
   ;; ones prepended.  The library's $SOLVE solves a linear system.  The
   ;; intercept is the first coefficient.
   (let* ((x (first *multi-data*)) (ys (second *multi-data*))
-         (xa ($matrix (loop for i below 100
-                            collect (list* 1d0 (loop for j below 3 collect (aref x i j))))))
+         (xa ($matrix (loop :for i :below 100
+                            :collect (list* 1d0 (loop :for j :below 3 :collect (aref x i j))))))
          (xt ($transpose xa)))
     ($solve ($matmul xt xa) ($matvec xt ys)))
 
@@ -742,9 +742,9 @@ data are the same on every machine and every run."
 (defquery schools-centred (ys sigmas)
   (let* ((mu (sample (normal 0 50)))
          (tau (sample (half-cauchy 5)))
-         (thetas (loop for y in ys
-                       for s in sigmas
-                       collect (let ((theta (sample (normal mu tau))))
+         (thetas (loop :for y :in ys
+                       :for s :in sigmas
+                       :collect (let ((theta (sample (normal mu tau))))
                                  (observe (normal theta s) y)
                                  theta))))
     (list* mu tau thetas)))
@@ -754,9 +754,9 @@ data are the same on every machine and every run."
 (defquery schools-noncentred (ys sigmas)
   (let* ((mu (sample (normal 0 50)))
          (tau (sample (half-cauchy 5)))
-         (thetas (loop for y in ys
-                       for s in sigmas
-                       collect (let ((theta (noncentered mu tau)))
+         (thetas (loop :for y :in ys
+                       :for s :in sigmas
+                       :collect (let ((theta (noncentered mu tau)))
                                  (observe (normal theta s) y)
                                  theta))))
     (list* mu tau thetas)))
@@ -905,8 +905,8 @@ data are the same on every machine and every run."
   (with-seed (12)
     ;; Counts must stay integers (not DVEC): POISSON gives zero probability to
     ;; a value such as 3.0d0 that is not an integer.
-    (coerce (append (loop repeat 25 collect (draw (poisson 4)))
-                    (loop repeat 35 collect (draw (poisson 11))))
+    (coerce (append (loop :repeat 25 :collect (draw (poisson 4)))
+                    (loop :repeat 35 :collect (draw (poisson 11))))
             'vector))
   "Daily counts for 60 days; the rate changes after day 25 (days numbered from 0).")
 
@@ -915,7 +915,7 @@ data are the same on every machine and every run."
          (alpha (/ n (reduce #'+ counts)))               ; 1 / (average count)
          (lambda-1 (sample (exponential alpha)))
          (lambda-2 (sample (exponential alpha)))
-         (tau (sample (uniform-dist (loop for i below n collect i)))))   ; discrete!
+         (tau (sample (uniform-dist (loop :for i :below n :collect i)))))   ; discrete!
     (dotimes (i n)
       (observe (poisson (if (< i tau) lambda-1 lambda-2)) (aref counts i)))
     (list lambda-1 lambda-2 tau)))
@@ -954,13 +954,13 @@ data are the same on every machine and every run."
   (let* ((n (length counts))
          (alpha (/ n (reduce #'+ counts))))
     (flet ((segment (from to)
-             (let ((s (loop for i from from below to sum (aref counts i))) (m (- to from)))
+             (let ((s (loop :for i :from from :below to :sum (aref counts i))) (m (- to from)))
                (- (+ (log alpha) (log-gamma (+ s 1))) (* (+ s 1) (log (+ m alpha)))))))
-      (let* ((logs (loop for tau below n collect (+ (segment 0 tau) (segment tau n))))
+      (let* ((logs (loop :for tau :below n :collect (+ (segment 0 tau) (segment tau n))))
              (top (reduce #'max logs))
              (weights (mapcar (lambda (l) (exp (- l top))) logs))
              (total (reduce #'+ weights)))
-        (loop for tau from 0 for w in weights collect (cons tau (/ w total)))))))
+        (loop :for tau :from 0 :for w :in weights :collect (cons tau (/ w total)))))))
 
 (try
   ;; The three most probable days: the same as the sampler's, to within its noise.
@@ -995,8 +995,8 @@ data are the same on every machine and every run."
 
 (defparameter *clusters*
   (with-seed (14)
-    (dvec (loop repeat 60
-                collect (if (< (random 1d0) 0.4d0) (draw (normal 0 1)) (draw (normal 5 1))))))
+    (dvec (loop :repeat 60
+                :collect (if (< (random 1d0) 0.4d0) (draw (normal 0 1)) (draw (normal 5 1))))))
   "60 values from 0.4 normal(0,1) + 0.6 normal(5,1).")
 
 (defquery two-clusters (xs)
@@ -1102,8 +1102,8 @@ data are the same on every machine and every run."
   "Exact filtering for STATE-SPACE: (values mean variance log-evidence) of the final
 state.  The textbook Kalman filter for a random walk."
   (let ((m 0d0) (p (* *sd0* *sd0*)) (log-z 0d0))
-    (loop for (y . more) on ys
-          do (let* ((s (+ p (* *sdr* *sdr*)))            ; variance of the prediction of y
+    (loop :for (y . more) :on ys
+          :do (let* ((s (+ p (* *sdr* *sdr*)))            ; variance of the prediction of y
                     (k (/ p s)))                          ; Kalman gain
                (incf log-z (log-pdf (normal 0 (sqrt s)) (- y m)))
                (setf m (+ m (* k (- y m)))
@@ -1113,8 +1113,8 @@ state.  The textbook Kalman filter for a random walk."
 
 (defun smooth-signal (n)
   "A made-up sequence of N noisy observations."
-  (loop for k from 1 to n
-        collect (+ (* 2d0 (sin (/ k 4d0))) (* 0.3d0 (cos (* 1.7d0 k))))))
+  (loop :for k :from 1 :to n
+        :collect (+ (* 2d0 (sin (/ k 4d0))) (* 0.3d0 (cos (* 1.7d0 k))))))
 
 (try
   ;; Exact: mean, variance and log evidence of the final state.
@@ -1176,7 +1176,7 @@ state.  The textbook Kalman filter for a random walk."
     theta))
 
 (defparameter *flips*
-  (loop for i below 50 collect (< (mod (* i 7) 10) 3))
+  (loop :for i :below 50 :collect (< (mod (* i 7) 10) 3))
   "50 flips, 15 heads (T) and 35 tails (NIL), interleaved.")
 
 (defun exact-log-evidence (flips a b)
@@ -1244,7 +1244,7 @@ state.  The textbook Kalman filter for a random walk."
 (defparameter *pairs*
   (with-seed (20)
     (let ((d (mvn (dvec '(1 -1)) ($matrix '((1 1.2) (1.2 4))))))
-      (loop repeat 100 collect (draw d))))
+      (loop :repeat 100 :collect (draw d))))
   "A list of 100 two-element vectors.")
 
 (defquery correlated-pairs (ys)
@@ -1258,16 +1258,16 @@ state.  The textbook Kalman filter for a random walk."
 
 (defun correlation-from-cholesky (l i j)
   "The (i, j) correlation of R = L L', from its Cholesky factor L."
-  (loop for k below (array-dimension l 1) sum (* (aref l i k) (aref l j k))))
+  (loop :for k :below (array-dimension l 1) :sum (* (aref l i k) (aref l j k))))
 
 (try
   ;; The sample correlation of the data, for comparison (about 0.6).
   (let* ((a (mapcar (lambda (y) (aref y 0)) *pairs*))
          (b (mapcar (lambda (y) (aref y 1)) *pairs*))
          (ma (mean a)) (mb (mean b)))
-    (/ (loop for x in a for y in b sum (* (- x ma) (- y mb)))
-       (sqrt (* (loop for x in a sum (expt (- x ma) 2))
-                (loop for y in b sum (expt (- y mb) 2))))))
+    (/ (loop :for x :in a :for y :in b :sum (* (- x ma) (- y mb)))
+       (sqrt (* (loop :for x :in a :sum (expt (- x ma) 2))
+                (loop :for y :in b :sum (expt (- y mb) 2))))))
 
   ;; The posterior: means, scales, and the correlation (a function of the
   ;; matrix L, computed from each draw).

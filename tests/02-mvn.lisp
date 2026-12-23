@@ -29,8 +29,8 @@
 
 ;; ---- M1: mvn log-pdf against scipy
 (let* ((mu (ref :mu)) (s (mat (ref :s) 3)) (d (mvn mu s)))
-  (loop for x in (ref :xs) for lp in (ref :lp)
-        do (check "mvn log-pdf vs scipy" (< (abs (- (log-pdf d x) lp)) 1d-13) (format nil "~,3e" (abs (- (log-pdf d x) lp)))))
+  (loop :for x :in (ref :xs) :for lp :in (ref :lp)
+        :do (check "mvn log-pdf vs scipy" (< (abs (- (log-pdf d x) lp)) 1d-13) (format nil "~,3e" (abs (- (log-pdf d x) lp)))))
   (check "mvn log-pdf accepts a list" (< (abs (- (log-pdf d (coerce (first (ref :xs)) 'list)) (first (ref :lp)))) 1d-13))
   (check "mvn log-pdf is NIL for the wrong length" (null (log-pdf d #(1d0 2d0))))
   ;; complex-step gradient of the log-density through $solve-lower: d lp / d mu = S^-1 (x - mu)
@@ -42,7 +42,7 @@
           (setf worst (max worst (abs (- g (aref (ref :grad_mu) i))))))))
     (check "complex-step d logpdf / d mean = S^-1 (x-mu)" (< worst 1d-12) (format nil "~,2e" worst)))
   ;; draws
-  (let ((xs (loop repeat 200000 collect (draw d))))
+  (let ((xs (loop :repeat 200000 :collect (draw d))))
     (multiple-value-bind (m c) (moments xs)
       (check "mvn draws: mean" (< (maxdiff m (ref :mu)) 0.02d0) (format nil "~,4f" (maxdiff m (ref :mu))))
       (check "mvn draws: covariance" (< (maxdiff c s) 0.03d0) (format nil "~,4f" (maxdiff c s))))))
@@ -98,7 +98,7 @@
   (check "multinomial pmf vs scipy" (< (abs (- (log-pdf d #(1 1 3)) (ref :mpmf))) 1d-13))
   (check "multinomial pmf sums to 1 over the support" (< (abs (- (reduce #'+ sup :key #'cdr) 1d0)) 1d-12) (format nil "~d outcomes" (length sup)))
   (check "multinomial wrong total is NIL" (null (log-pdf d #(1 1 1))))
-  (let ((xs (loop repeat 100000 collect (draw d))) (m (make-array 3 :initial-element 0d0)))
+  (let ((xs (loop :repeat 100000 :collect (draw d))) (m (make-array 3 :initial-element 0d0)))
     (dolist (x xs) (dotimes (i 3) (incf (aref m i) (/ (aref x i) 100000d0))))
     (check "multinomial draws: mean n p" (< (maxdiff m #(1d0 1.5d0 2.5d0)) 0.03d0) (format nil "~{~,3f ~}" (coerce m 'list)))
     (check "multinomial draws always sum to n" (every (lambda (x) (= (reduce #'+ x) 5)) xs))))

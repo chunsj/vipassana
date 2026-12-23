@@ -105,10 +105,10 @@
   (let* ((here (and *source-file*
                     (make-pathname :name nil :type nil :version nil :defaults *source-file*)))
          (cwd *default-pathname-defaults*))
-    (or (loop for base in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
-              for dir = (merge-pathnames "dbda-data/" base)
-              when (probe-file (merge-pathnames "z15N50.csv" dir))
-                return dir)
+    (or (loop :for base :in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
+              :for dir := (merge-pathnames "dbda-data/" base)
+              :when (probe-file (merge-pathnames "z15N50.csv" dir))
+                :return dir)
         (error "Cannot find the directory dbda-data/ (the book's csv files). ~
                 Set vipassana-dbda::*DATA-DIRECTORY* to it, for example ~
                 (setf vipassana-dbda::*data-directory* #p\"/path/to/dbda-data/\")."))))
@@ -139,19 +139,19 @@ is involved, so a data file cannot run code."
   (let ((s (string-trim " " s)) (i 0) (sign 1) (mant 0) (scale 0) (seen nil) (exp 0))
     (when (zerop (length s)) (return-from %parse-number nil))
     (case (char s 0) (#\- (setf sign -1) (incf i)) (#\+ (incf i)))
-    (loop while (and (< i (length s)) (digit-char-p (char s i)))
-          do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (incf i))
+    (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+          :do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (incf i))
     (when (and (< i (length s)) (char= (char s i) #\.))
       (incf i)
-      (loop while (and (< i (length s)) (digit-char-p (char s i)))
-            do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (decf scale) (incf i)))
+      (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+            :do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (decf scale) (incf i)))
     (unless seen (return-from %parse-number nil))
     (when (and (< i (length s)) (char-equal (char s i) #\e))
       (incf i)
       (let ((esign 1) (e 0) (eseen nil))
         (case (and (< i (length s)) (char s i)) (#\- (setf esign -1) (incf i)) (#\+ (incf i)))
-        (loop while (and (< i (length s)) (digit-char-p (char s i)))
-              do (setf e (+ (* e 10) (digit-char-p (char s i))) eseen t) (incf i))
+        (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+              :do (setf e (+ (* e 10) (digit-char-p (char s i))) eseen t) (incf i))
         (unless eseen (return-from %parse-number nil))
         (setf exp (* esign e))))
     (when (< i (length s)) (return-from %parse-number nil))
@@ -164,9 +164,9 @@ one and strings otherwise."
   (with-open-file (in (data-file name))
     (let ((header (%split-csv-line (read-line in))))
       (values header
-              (loop for line = (read-line in nil) while line
-                    unless (zerop (length (string-trim '(#\Space #\Return) line)))
-                      collect (mapcar (lambda (f) (or (%parse-number f) f)) (%split-csv-line line)))))))
+              (loop :for line := (read-line in nil) :while line
+                    :unless (zerop (length (string-trim '(#\Space #\Return) line)))
+                      :collect (mapcar (lambda (f) (or (%parse-number f) f)) (%split-csv-line line)))))))
 
 (defun column (name header rows)
   "The column NAME of ROWS as a list."
@@ -192,8 +192,8 @@ one and strings otherwise."
 (defun report (title samples names &key (digits 3))
   "Mean, sd and 95% HDI of each element of the SAMPLES' result lists."
   (format t "~%  ~a~%" title)
-  (loop for name in names for i from 0
-        do (let ((xs (%column-of samples i)))
+  (loop :for name :in names :for i :from 0
+        :do (let ((xs (%column-of samples i)))
              (multiple-value-bind (lo hi) (hpd-interval xs 0.95d0)
                (format t "    ~14a mean ~9,vf  sd ~8,vf  95% HDI [~,vf, ~,vf]~%"
                        name digits (%mean xs) digits (%sd xs) digits lo digits hi)))))
@@ -229,8 +229,8 @@ one and strings otherwise."
   "The n x k double-float matrix whose columns are the lists COLS."
   (let* ((n (length (first cols))) (k (length cols))
          (m (make-array (list n k) :element-type 'double-float)))
-    (loop for c in cols for j from 0
-          do (loop for x in c for i from 0 do (setf (aref m i j) (float x 1d0))))
+    (loop :for c :in cols :for j :from 0
+          :do (loop :for x :in c :for i :from 0 :do (setf (aref m i j) (float x 1d0))))
     m))
 
 (defun %gauss-solve (a b)
@@ -242,14 +242,14 @@ one and strings otherwise."
       (setf (aref m i n) (float (elt b i) 1d0)))
     (dotimes (c n)
       (let ((p c))
-        (loop for r from (1+ c) below n when (> (abs (aref m r c)) (abs (aref m p c))) do (setf p r))
+        (loop :for r :from (1+ c) :below n :when (> (abs (aref m r c)) (abs (aref m p c))) :do (setf p r))
         (dotimes (j (1+ n)) (rotatef (aref m c j) (aref m p j)))
-        (loop for r from (1+ c) below n
-              do (let ((f (/ (aref m r c) (aref m c c))))
-                   (loop for j from c to n do (decf (aref m r j) (* f (aref m c j))))))))
+        (loop :for r :from (1+ c) :below n
+              :do (let ((f (/ (aref m r c) (aref m c c))))
+                   (loop :for j :from c :to n :do (decf (aref m r j) (* f (aref m c j))))))))
     (let ((x (make-array n :element-type 'double-float)))
-      (loop for i from (1- n) downto 0
-            do (setf (aref x i) (/ (- (aref m i n) (loop for j from (1+ i) below n sum (* (aref m i j) (aref x j))))
+      (loop :for i :from (1- n) :downto 0
+            :do (setf (aref x i) (/ (- (aref m i n) (loop :for j :from (1+ i) :below n :sum (* (aref m i j) (aref x j))))
                                    (aref m i i))))
       (coerce x 'list))))
 
@@ -257,8 +257,8 @@ one and strings otherwise."
   "Least-squares coefficients (intercept first) of the list Y on the COLUMNS (lists)."
   (let* ((cols (cons (make-list (length y) :initial-element 1d0) columns))
          (k (length cols))
-         (xtx (loop for a in cols collect (loop for b in cols collect (loop for u in a for v in b sum (* u v)))))
-         (xty (loop for a in cols collect (loop for u in a for v in y sum (* u v)))))
+         (xtx (loop :for a :in cols :collect (loop :for b :in cols :collect (loop :for u :in a :for v :in b :sum (* u v)))))
+         (xty (loop :for a :in cols :collect (loop :for u :in a :for v :in y :sum (* u v)))))
     (assert (= k (length xty)))
     (%gauss-solve xtx xty)))
 
@@ -291,8 +291,8 @@ kappa - 2 ~ gamma.  Returns (omega kappa theta_1 ... theta_S)."
          (km2   (sample (gamma kappa-shape kappa-rate)))
          (a ($+ ($* omega km2) 1d0))
          (b ($+ ($* ($- 1d0 omega) km2) 1d0))
-         (thetas (loop for z in zs for n in ns
-                       collect (let ((th (sample (beta a b))))
+         (thetas (loop :for z :in zs :for n :in ns
+                       :collect (let ((th (sample (beta a b))))
                                  (observe (binomial n th) z)
                                  th))))
     (list* omega ($+ km2 2d0) thetas)))
@@ -304,7 +304,7 @@ kappa - 2 ~ gamma.  Returns (omega kappa theta_1 ... theta_S)."
       (multiple-value-bind (ids names) (codes subjects)
         (let ((z (make-array (length names) :initial-element 0))
               (n (make-array (length names) :initial-element 0)))
-          (loop for id in ids for y in ys do (incf (aref n id)) (incf (aref z id) (round y)))
+          (loop :for id :in ids :for y :in ys :do (incf (aref n id)) (incf (aref z id) (round y)))
           (values names (coerce z 'list) (coerce n 'list)))))))
 
 
@@ -338,7 +338,7 @@ For a unimodal distribution this is the highest density interval.  (values lo hi
     (dotimes (i n) (setf (aref cum (1+ i)) (+ (aref cum i) (aref probs i))))
     (dotimes (i n)
       (setf j (max j i))
-      (loop while (and (< j n) (< (- (aref cum (1+ j)) (aref cum i)) mass)) do (incf j))
+      (loop :while (and (< j n) (< (- (aref cum (1+ j)) (aref cum i)) mass)) :do (incf j))
       (when (>= j n) (return))
       (let ((w (- (aref grid j) (aref grid i))))
         (when (or (null best) (< w best)) (setf best w bi i bj j))))
@@ -357,7 +357,7 @@ For a unimodal distribution this is the highest density interval.  (values lo hi
 
 (defun %beta-pdf (th a b) (exp (- (+ (* (- a 1d0) (log th)) (* (- b 1d0) (log (- 1d0 th)))) (log-beta a b))))
 
-(defun %binomial-draw (n p) (loop repeat n count (< (random 1d0) p)))
+(defun %binomial-draw (n p) (loop :repeat n :count (< (random 1d0) p)))
 
 (defquery coin-model (flips a b)
   "Bernoulli likelihood, beta(A, B) prior; FLIPS is a list of 0 and 1.  Returns theta."
@@ -392,24 +392,24 @@ two priors by the probability of the data (5.3.3)."
     (%check "posterior mean = w (prior mean) + (1 - w) (proportion of heads), w = n0 / (n0 + N)" all-ok)
     ;; predicting data: the next 10 flips, from the uniform-prior posterior Beta(16, 36)
     (let* ((pa (+ 1d0 z)) (pb (+ 1d0 (- n z)))
-           (pmf (loop for k to 10 collect (exp (+ (log-choose 10 k) (- (log-beta (+ pa k) (+ pb (- 10 k))) (log-beta pa pb))))))
+           (pmf (loop :for k :to 10 :collect (exp (+ (log-choose 10 k) (- (log-beta (+ pa k) (+ pb (- 10 k))) (log-beta pa pb))))))
            (sim (let ((counts (make-array 11 :initial-element 0)))
                   (dotimes (i 20000)
                     (incf (aref counts (%binomial-draw 10 (draw (beta pa pb))))))
                   (map 'list (lambda (c) (/ c 20000d0)) counts))))
       (format t "~%  predicted number of heads in the next 10 flips (uniform prior):~%    k      exact   simulated~%")
-      (loop for k from 0 for e in pmf for s in sim do (format t "   ~3d ~10,4f ~10,4f~%" k e s))
+      (loop :for k :from 0 :for e :in pmf :for s :in sim :do (format t "   ~3d ~10,4f ~10,4f~%" k e s))
       (%check "the predictive probabilities sum to one" (%near (reduce #'+ pmf) 1d0 1d-9))
       (%check "the predictive mean is 10 times the posterior mean"
-              (%near (loop for k from 0 for e in pmf sum (* k e)) (* 10 (%beta-mean pa pb)) 1d-9))
+              (%near (loop :for k :from 0 :for e :in pmf :sum (* k e)) (* 10 (%beta-mean pa pb)) 1d-9))
       (%check "simulation from the posterior reproduces the exact predictive probabilities"
               (every (lambda (e s) (%near e s 0.015d0)) pmf sim)))
     ;; model comparison: p(D | prior) for the uniform prior and for Beta(20, 20)
     (let* ((e1 (%log-evidence 1d0 1d0 z n)) (e2 (%log-evidence 20d0 20d0 z n))
            (numeric (lambda (a b)
                       (multiple-value-bind (g pr) (%beta-grid a b 20000)
-                        (log (loop for th across g for w across pr
-                                   sum (* w (exp (+ (* z (log th)) (* (- n z) (log (- 1d0 th)))))))))))
+                        (log (loop :for th :across g :for w :across pr
+                                   :sum (* w (exp (+ (* z (log th)) (* (- n z) (log (- 1d0 th)))))))))))
            (n1 (funcall numeric 1d0 1d0)) (n2 (funcall numeric 20d0 20d0)))
       (format t "~%  log p(D | Beta(1, 1)) = ~,4f, log p(D | Beta(20, 20)) = ~,4f;  Bayes factor (uniform over Beta(20, 20)) = ~,4f~%"
               e1 e2 (exp (- e1 e2)))
@@ -456,7 +456,7 @@ prior.  Estimation, prediction of the next flip, model comparison, and data-orde
       (multiple-value-bind (grid prior post logev) (%grid-bayes (second p) z n)
         (declare (ignore prior))
         (multiple-value-bind (lo hi) (%hdi-from-grid grid post)
-          (let ((mean (loop for g across grid for w across post sum (* g w))))
+          (let ((mean (loop :for g :across grid :for w :across post :sum (* g w))))
             (format t "  ~24a ~8,4f   [~,3f, ~,3f] ~10,4f~%" (first p) mean lo hi logev)))
         (push (cons (first p) logev) evidence)))
     (setf evidence (nreverse evidence))
@@ -469,7 +469,7 @@ prior.  Estimation, prediction of the next flip, model comparison, and data-orde
       (%check "the grid log evidence matches the exact one for the Beta(2, 2) prior"
               (%near logev (%log-evidence 2d0 2d0 z n) 1d-4))
       (%check "the grid posterior mean matches the exact one"
-              (%near (loop for g across grid for w across post sum (* g w)) (%beta-mean (+ 2d0 z) (+ 2d0 (- n z))) 1d-4)))
+              (%near (loop :for g :across grid :for w :across post :sum (* g w)) (%beta-mean (+ 2d0 z) (+ 2d0 (- n z))) 1d-4)))
     ;; data order invariance: the posterior after the first half is the prior for the second half
     (let* ((h (floor n 2)) (z1 (reduce #'+ (subseq flips 0 h))) (z2 (- z z1))
            (tri (second (third priors))))
@@ -495,7 +495,7 @@ probability min(1, population(proposed) / population(current)).  Returns the vis
         (when (and (<= 1 prop 7) (< (random 1d0) (/ prop (float pos 1d0))))
           (setf pos prop))
         (incf (aref visits pos))))
-    (loop for k from 1 to 7 collect (/ (aref visits k) (float steps 1d0)))))
+    (loop :for k :from 1 :to 7 :collect (/ (aref visits k) (float steps 1d0)))))
 
 (defun %metropolis-coin (z n a b steps sd &optional (start 0.5d0))
   "Random-walk Metropolis for the posterior of a coin with a Beta(A, B) prior (the book's
@@ -518,9 +518,9 @@ BernMetropolisTemplate).  (values chain acceptance-rate)."
 sample size, and p(D) estimated from the chain (7.3.3) by fitting a beta density to the sample."
   (%seed seed)
   (%banner "Chapter 7: the Metropolis algorithm")
-  (let* ((freq (%politician)) (truth (loop for k from 1 to 7 collect (/ k 28d0))))
+  (let* ((freq (%politician)) (truth (loop :for k :from 1 :to 7 :collect (/ k 28d0))))
     (format t "  the politician on seven islands (200000 steps): visit frequency against population share~%")
-    (loop for k from 1 for f in freq for tr in truth do (format t "    island ~d  ~,4f  ~,4f~%" k f tr))
+    (loop :for k :from 1 :for f :in freq :for tr :in truth :do (format t "    island ~d  ~,4f  ~,4f~%" k f tr))
     (%check "the visit frequencies are proportional to the populations"
             (every (lambda (f tr) (%near f tr 0.01d0)) freq truth)))
   (let* ((flips (%flips)) (n (length flips)) (z (reduce #'+ flips)) (exact (/ (+ 1d0 z) (+ 2d0 n)))
@@ -614,7 +614,7 @@ conditional, theta1 | theta2, data, which is evaluated on a grid and sampled by 
       (destructuring-bind (n1 n2) ns
         (format t "  ~a: ~d heads in ~d flips;  ~a: ~d heads in ~d flips~%" (first names) z1 n1 (second names) z2 n2)
         ;; 8.2 exact: independent Beta(1, 1) priors give independent beta posteriors
-        (let* ((d (loop repeat 40000 collect (- (draw (beta (+ 1d0 z1) (+ 1d0 (- n1 z1))))
+        (let* ((d (loop :repeat 40000 :collect (- (draw (beta (+ 1d0 z1) (+ 1d0 (- n1 z1))))
                                                 (draw (beta (+ 1d0 z2) (+ 1d0 (- n2 z2)))))))
                (p-exact (%frac #'plusp d)))
           (format t "~%  independent uniform priors, exact posteriors Beta(~d, ~d) and Beta(~d, ~d):~%"
@@ -677,7 +677,7 @@ omega, on a two-dimensional grid and by NUTS."
   (%seed seed)
   (%banner "Chapter 9: a single coin from a single mint (15 heads in 50 flips, kappa = 20)")
   (let* ((z 15) (n 50) (kappa 20d0) (m 300)
-         (grid (loop for i below m collect (/ (+ i 0.5d0) m)))
+         (grid (loop :for i :below m :collect (/ (+ i 0.5d0) m)))
          (mt 0d0) (mo 0d0) (tot 0d0))
     ;; joint posterior on the grid: p(theta, omega | D) is proportional to p(D | theta) p(theta | omega) p(omega)
     (dolist (om grid)
@@ -725,9 +725,9 @@ near the experimenter's; chance performance is 0.5."
       (let* ((s (apply #'append chains))
              (th (lambda (i) (%column-of s (+ i 2)))))
         (format t "~%  subject   raw    posterior mean   (shrinkage towards omega = ~,3f)~%" (%mean (%column-of s 0)))
-        (loop for name in names for z in zs for n in ns for i from 0
-              when (member i '(0 1 2 13 26 27))
-                do (format t "  ~7a ~5,2f   ~8,3f~%" name (/ z (float n 1d0)) (%mean (funcall th i))))
+        (loop :for name :in names :for z :in zs :for n :in ns :for i :from 0
+              :when (member i '(0 1 2 13 26 27))
+                :do (format t "  ~7a ~5,2f   ~8,3f~%" name (/ z (float n 1d0)) (%mean (funcall th i))))
         (let ((best (position (reduce #'max zs) zs)) (worst (position (reduce #'min zs) zs)))
           (format t "~%  The best (~a, ~d/10) and the worst (~a, ~d/10) practitioners: P(theta_best > theta_worst) = ~,3f~%"
                   (nth best names) (nth best zs) (nth worst names) (nth worst zs)
@@ -753,7 +753,7 @@ Returns (omega kappa omega_1 ... omega_C)."
          (om ($gather omegas pos-index)) (k ($gather kc pos-index))
          (theta (sample (beta ($+ ($* om k) 1d0) ($+ ($* ($- 1d0 om) k) 1d0)))))
     (observe (binomial ns theta) zs)
-    (cons omega (cons ($+ km2 2d0) (loop for c below n-pos collect ($aref omegas c))))))
+    (cons omega (cons ($+ km2 2d0) (loop :for c :below n-pos :collect ($aref omegas c))))))
 
 (defun ch09-multiple-mints (&key (seed 8))
   "9.3: coins from three mints, one of which has only two coins.  With independent mints each
@@ -763,24 +763,24 @@ draws from a distribution, and the small mint borrows strength from the others."
   (%banner "Chapter 9: multiple coins from multiple mints (synthetic: omega 0.35, 0.65, 0.50)")
   (let* ((layout '((0.35d0 8) (0.65d0 8) (0.50d0 2))) (flips 20) (kappa 30d0)
          (mint '()) (zs '()))
-    (loop for (om ncoins) in layout for c from 0
-          do (dotimes (k ncoins)
+    (loop :for (om ncoins) :in layout :for c :from 0
+          :do (dotimes (k ncoins)
                (let ((th (draw (beta (+ (* om (- kappa 2)) 1) (+ (* (- 1 om) (- kappa 2)) 1)))))
                  (push c mint) (push (float (%binomial-draw flips th) 1d0) zs))))
     (setf mint (nreverse mint) zs (nreverse zs))
     (let* ((ns (make-list (length zs) :initial-element (float flips 1d0)))
            (dep (doquery :nuts 'mints-model (list (%index-vec mint) (%vec zs) (%vec ns) 3)
                          :samples 3000 :burn-in 2000))
-           (indep (loop for c below 3
-                        collect (let ((zc (loop for m in mint for z in zs when (= m c) collect (round z))))
+           (indep (loop :for c :below 3
+                        :collect (let ((zc (loop :for m :in mint :for z :in zs :when (= m c) :collect (round z))))
                                   (doquery :nuts 'hier-binomial
                                            (list zc (make-list (length zc) :initial-element flips) 1d0 1d0 0.05d0 0.05d0)
                                            :samples 3000 :burn-in 1000)))))
       (format t "  mint  coins  true omega   pooled proportion   independent mints: omega (sd)   dependent mints: omega (sd)~%")
-      (loop for (om nc) in layout for c from 0
-            do (let ((ind (%column-of (nth c indep) 0)) (de (%column-of dep (+ c 2))))
+      (loop :for (om nc) :in layout :for c :from 0
+            :do (let ((ind (%column-of (nth c indep) 0)) (de (%column-of dep (+ c 2))))
                  (format t "  ~4d ~6d ~10,2f ~19,3f ~20,3f (~,3f) ~22,3f (~,3f)~%" (1+ c) nc om
-                         (/ (loop for m in mint for z in zs when (= m c) sum z) (float (* nc flips) 1d0))
+                         (/ (loop :for m :in mint :for z :in zs :when (= m c) :sum z) (float (* nc flips) 1d0))
                          (%mean ind) (%sd ind) (%mean de) (%sd de))))
       (%check "the mint with two coins is estimated more tightly when the mints are dependent"
               (< (%sd (%column-of dep 4)) (%sd (%column-of (third indep) 0))))
@@ -798,8 +798,8 @@ draws from a distribution, and the small mint borrows strength from the others."
   "Gibbs sampling of (m, theta0, theta1).  OMEGAS are the modes of the two models' beta priors (with
 concentration KAPPA).  PSEUDO is :POSTERIOR (pseudopriors equal to each model's own posterior, the
 ideal) or :PRIOR (pseudopriors equal to the priors).  Returns (values P(m = 1) number-of-switches)."
-  (let* ((ab (loop for om in omegas collect (multiple-value-list (%omega-kappa om kappa))))
-         (post (loop for (a b) in ab collect (list (+ a z) (+ b (- n z)))))
+  (let* ((ab (loop :for om :in omegas :collect (multiple-value-list (%omega-kappa om kappa))))
+         (post (loop :for (a b) :in ab :collect (list (+ a z) (+ b (- n z)))))
          (pse (if (eq pseudo :posterior) post ab))
          (m 0) (th (list 0.5d0 0.5d0)) (ones 0) (switches 0) (kept 0))
     (flet ((lbeta (x p) (log (%beta-pdf x (first p) (second p))))
@@ -810,8 +810,8 @@ ideal) or :PRIOR (pseudopriors equal to the priors).  Returns (values P(m = 1) n
           (setf (nth k th) (if (= k m) (draw (beta (first (nth k post)) (second (nth k post))))
                                (draw (beta (first (nth k pse)) (second (nth k pse)))))))
         ;; m given both thetas: p(D | theta_m) p(theta_m | m) times the pseudoprior of the other theta
-        (let* ((lp (loop for cand below 2
-                         collect (+ (llik (nth cand th)) (lbeta (nth cand th) (nth cand ab))
+        (let* ((lp (loop :for cand :below 2
+                         :collect (+ (llik (nth cand th)) (lbeta (nth cand th) (nth cand ab))
                                     (lbeta (nth (- 1 cand) th) (nth (- 1 cand) pse)))))
                (p1 (/ 1d0 (+ 1d0 (exp (- (first lp) (second lp))))))
                (new (if (< (random 1d0) p1) 1 0)))
@@ -823,7 +823,7 @@ ideal) or :PRIOR (pseudopriors equal to the priors).  Returns (values P(m = 1) n
 (defun %pseudoprior-scenario (z n omegas kappa label &key tsmc)
   "Run the exact calculation and the two Gibbs samplers on one pair of models; returns
 (values exact p-ideal switches-ideal p-naive switches-naive)."
-  (let* ((ev (loop for om in omegas collect (multiple-value-bind (a b) (%omega-kappa om kappa) (%log-evidence a b z n))))
+  (let* ((ev (loop :for om :in omegas :collect (multiple-value-bind (a b) (%omega-kappa om kappa) (%log-evidence a b z n))))
          (exact (/ 1d0 (+ 1d0 (exp (- (first ev) (second ev)))))))
     (format t "~%  ~a: models with modes ~{~,2f~^ and ~}, concentration ~,1f; ~d heads in ~d flips~%" label omegas kappa z n)
     (format t "    exact:  log p(D | model 0) ~,4f, log p(D | model 1) ~,4f, Bayes factor (1 over 0) ~,3f, P(m = 1 | D) = ~,5f~%"
@@ -834,8 +834,8 @@ ideal) or :PRIOR (pseudopriors equal to the priors).  Returns (values P(m = 1) n
         (format t "    Gibbs, pseudopriors = the priors:               P(m = 1 | D) = ~,5f, model switches in 20000 sweeps: ~d~%" p-naive sw-naive)
         (when tsmc
           (let* ((flips (append (make-list z :initial-element 1) (make-list (- n z) :initial-element 0)))
-                 (e (loop for om in omegas
-                          collect (getf (nth-value 1 (doquery :tsmc 'coin-one-model (list flips om kappa) :particles 3000)) :log-evidence))))
+                 (e (loop :for om :in omegas
+                          :collect (getf (nth-value 1 (doquery :tsmc 'coin-one-model (list flips om kappa) :particles 3000)) :log-evidence))))
             (format t "    tempered SMC: log p(D | model 0) ~,4f, log p(D | model 1) ~,4f, Bayes factor ~,3f~%"
                     (first e) (second e) (exp (- (second e) (first e))))
             (%check "tempered SMC agrees with the exact log evidences"
@@ -872,9 +872,9 @@ to the prior then almost never proposes a theta near the posterior and the sampl
 ;;; experimenter's intention (stop at N flips, or stop at z heads); the Bayesian posterior does not.
 
 (defun %binomial-pmf (k n p) (exp (+ (log-choose n k) (* k (log p)) (* (- n k) (log (- 1d0 p))))))
-(defun %binomial-cdf (k n p) (loop for i from 0 to k sum (%binomial-pmf i n p)))
+(defun %binomial-cdf (k n p) (loop :for i :from 0 :to k :sum (%binomial-pmf i n p)))
 
-(defun %runs (flips) (1+ (loop for (a b) on flips while b count (/= a b))))
+(defun %runs (flips) (1+ (loop :for (a b) :on flips :while b :count (/= a b))))
 
 (defun ch11-stopping-rules (&key (seed 10))
   "11.1: 7 heads in 24 flips, null theta = 0.5.  The two-tailed p-value if the plan was to flip 24
@@ -891,22 +891,22 @@ times, and if the plan was to flip until 7 heads had appeared; the Bayesian post
     (%check "the same data are not significant under one plan and significant under the other (at 0.05)"
             (and (> p-fixed-n 0.05d0) (< p-fixed-z 0.05d0)))
     ;; the likelihoods of the two plans are proportional in theta, so the posterior is the same
-    (let ((ratios (loop for th in '(0.1d0 0.3d0 0.5d0 0.7d0 0.9d0)
-                        collect (/ (* (exp (log-choose n z)) (expt th z) (expt (- 1 th) (- n z)))
+    (let ((ratios (loop :for th :in '(0.1d0 0.3d0 0.5d0 0.7d0 0.9d0)
+                        :collect (/ (* (exp (log-choose n z)) (expt th z) (expt (- 1 th) (- n z)))
                                    (* (exp (log-choose (1- n) (1- z))) (expt th z) (expt (- 1 th) (- n z)))))))
       (%check "the two likelihoods differ only by the constant N / z, so the Bayesian posterior is the same"
               (every (lambda (r) (%near r (/ n (float z 1d0)) 1d-9)) ratios)))
     (multiple-value-bind (lo hi) (%beta-hdi (+ 1d0 z) (+ 1d0 (- n z)))
       (format t "  Bayesian: posterior Beta(~d, ~d), mean ~,3f, 95% HDI [~,3f, ~,3f] under either plan; P(theta < 0.5) = ~,3f~%"
               (+ 1 z) (+ 1 (- n z)) (%beta-mean (+ 1d0 z) (+ 1d0 (- n z))) lo hi
-              (loop with a = (+ 1d0 z) with b = (+ 1d0 (- n z))
-                    for th across (nth-value 0 (%beta-grid a b)) for w across (nth-value 1 (%beta-grid a b))
-                    when (< th 0.5d0) sum w)))
+              (loop :with a := (+ 1d0 z) :with b := (+ 1d0 (- n z))
+                    :for th :across (nth-value 0 (%beta-grid a b)) :for w :across (nth-value 1 (%beta-grid a b))
+                    :when (< th 0.5d0) :sum w)))
     ;; 11.5.2: do the flips of z15N50.csv behave like independent flips?  Count the runs.
     (let* ((flips (%flips)) (nn (length flips)) (zz (reduce #'+ flips)) (obs (%runs flips))
-           (reps (loop repeat 3000
-                       collect (let ((th (draw (beta (+ 1d0 zz) (+ 1d0 (- nn zz))))))
-                                 (%runs (loop repeat nn collect (if (< (random 1d0) th) 1 0))))))
+           (reps (loop :repeat 3000
+                       :collect (let ((th (draw (beta (+ 1d0 zz) (+ 1d0 (- nn zz))))))
+                                 (%runs (loop :repeat nn :collect (if (< (random 1d0) th) 1 0))))))
            (p-low (%frac (lambda (r) (<= r obs)) reps)) (p-high (%frac (lambda (r) (>= r obs)) reps)))
       (format t "~%  z15N50.csv: ~d runs in ~d flips; posterior predictive P(runs <= observed) = ~,3f, P(runs >= observed) = ~,3f~%"
               obs nn p-low p-high)
@@ -956,7 +956,7 @@ chapter's warning.  Then 12.2.1, are the biases of two coins equal?"
       (format t "~%  Savage-Dickey (posterior density at 0.5 over prior density at 0.5): ~,4f;  direct ratio of the evidences: ~,4f~%" sd direct)
       (%check "the Savage-Dickey ratio equals the direct Bayes factor" (%near sd direct 1d-9)))
     (%check "the Bayes factor changes by more than a factor of 10 over reasonable alternative priors"
-            (let ((bfs (loop for a in '(0.5d0 1d0 2d0 10d0 50d0 500d0) collect (exp (- log-null (%log-evidence a a z n))))))
+            (let ((bfs (loop :for a :in '(0.5d0 1d0 2d0 10d0 50d0 500d0) :collect (exp (- log-null (%log-evidence a a z n))))))
               (> (/ (reduce #'max bfs) (reduce #'min bfs)) 10d0))))
   ;; 12.2.1 two coins: M0, one theta for both; M1, two thetas
   (multiple-value-bind (names zs ns) (%subject-counts "z6N8z2N7.csv" "s" "y")
@@ -1011,7 +1011,7 @@ Goal 1: the 95% HDI excludes the ROPE [0.45, 0.55].  Goal 2: the 95% HDI is narr
             (and (> (second (car (last results))) (second (first results)))
                  (> (third (car (last results))) (third (first results)))))
     (let* ((outside (multiple-value-bind (g p) (%beta-grid 7.5d0 2.5d0)
-                      (loop for th across g for w across p when (or (< th 0.45d0) (> th 0.55d0)) sum w))))
+                      (loop :for th :across g :for w :across p :when (or (< th 0.45d0) (> th 0.55d0)) :sum w))))
       (format t "  The first goal can never be reached more often than theta falls outside the ROPE: ~,3f under the hypothetical prior;~%  that ceiling is approached only as N grows, because values of theta just outside the ROPE need very many flips.~%" outside)
       (%check "no N exceeds that ceiling (allowing for the simulation error of 300 data sets)"
               (every (lambda (r) (<= (second r) (+ outside 0.06d0))) results)))
@@ -1046,7 +1046,7 @@ posterior of mu is, to a very good approximation, a t distribution with n - 1 de
   (%seed seed)
   (%banner "Chapter 15: a single group, the IQ of the smart-drug group (TwoGroupIQ.csv)")
   (multiple-value-bind (scores groups) (%cols "TwoGroupIQ.csv" "Score" "Group")
-    (let* ((ys (loop for s in scores for g in groups when (string= g "Smart Drug") collect s))
+    (let* ((ys (loop :for s :in scores :for g :in groups :when (string= g "Smart Drug") :collect s))
            (n (length ys)) (ybar (%mean ys)) (ysd (%sd ys))
            (analytic-sd (* (/ ysd (sqrt n)) (sqrt (/ (- n 1d0) (- n 3d0)))))
            (yv (%vec ys))
@@ -1084,7 +1084,7 @@ sigma_within m_1 ... m_S)."
          (z (sample (iid (normal 0d0 1d0) n-subj)))
          (m ($+ mu ($* sb z))))
     (observe (normal ($gather m sidx) sw) ys)
-    (list* mu sb sw (loop for j below n-subj collect ($aref m j)))))
+    (list* mu sb sw (loop :for j :below n-subj :collect ($aref m j)))))
 
 (defun ch15-repeated-measures (&key (seed 15))
   "12 subjects, 8 measurements each, synthetic: group mean 100, between-subject sd 10, within-subject
@@ -1093,21 +1093,21 @@ effects ANOVA) estimates, and the shrinkage of the subjects' means."
   (%seed seed)
   (%banner "Chapter 15: repeated measures (synthetic: mu 100, sigma between 10, sigma within 5)")
   (let* ((ns 12) (k 8)
-         (means (loop repeat ns collect (+ 100d0 (* 10d0 (draw (normal 0d0 1d0))))))
-         (ys (loop for m in means append (loop repeat k collect (+ m (* 5d0 (draw (normal 0d0 1d0)))))))
-         (sidx (%index-vec (loop for j below ns append (make-list k :initial-element j))))
+         (means (loop :repeat ns :collect (+ 100d0 (* 10d0 (draw (normal 0d0 1d0))))))
+         (ys (loop :for m :in means :append (loop :repeat k :collect (+ m (* 5d0 (draw (normal 0d0 1d0)))))))
+         (sidx (%index-vec (loop :for j :below ns :append (make-list k :initial-element j))))
          (ymean (%mean ys)) (ysd (%sd ys))
-         (raw (loop for j below ns collect (%mean (subseq ys (* j k) (* (1+ j) k)))))
+         (raw (loop :for j :below ns :collect (%mean (subseq ys (* j k) (* (1+ j) k)))))
          ;; method of moments
-         (msw (/ (loop for j below ns sum (loop for y in (subseq ys (* j k) (* (1+ j) k)) sum (expt (- y (nth j raw)) 2))) (* ns (1- k))))
-         (msb (* k (/ (loop for r in raw sum (expt (- r ymean) 2)) (1- ns))))
+         (msw (/ (loop :for j :below ns :sum (loop :for y :in (subseq ys (* j k) (* (1+ j) k)) :sum (expt (- y (nth j raw)) 2))) (* ns (1- k))))
+         (msb (* k (/ (loop :for r :in raw :sum (expt (- r ymean) 2)) (1- ns))))
          (sb-mom (sqrt (max 0d0 (/ (- msb msw) k)))) (sw-mom (sqrt msw))
          (s (doquery :nuts 'repeated-measures (list (%vec ys) sidx ns ymean ysd) :samples 3000 :burn-in 1500)))
     (report "posterior" (mapcar (lambda (r) (subseq r 0 3)) s) '("mu" "sigma_between" "sigma_within") :digits 2)
     (format t "    method of moments:  sigma_between ~,2f, sigma_within ~,2f   (truth 10, 5)~%" sb-mom sw-mom)
-    (let ((shrunk (loop for j below ns collect (%mean (%column-of s (+ 3 j))))))
+    (let ((shrunk (loop :for j :below ns :collect (%mean (%column-of s (+ 3 j))))))
       (format t "    subject   raw mean   posterior mean~%")
-      (loop for j below 4 do (format t "    ~7d ~10,2f ~14,2f~%" (1+ j) (nth j raw) (nth j shrunk)))
+      (loop :for j :below 4 :do (format t "    ~7d ~10,2f ~14,2f~%" (1+ j) (nth j raw) (nth j shrunk)))
       (%check "the within-subject scale agrees with the method-of-moments estimate (10%)"
               (%near (%mean (%column-of s 2)) sw-mom (* 0.1d0 sw-mom)))
       (%check "the between-subject scale agrees with the method-of-moments estimate (25%)"
@@ -1169,7 +1169,7 @@ sigma1 zsigma nu slope_1 ... slope_J)."
            (nu ($+ 1d0 (sample (exponential (/ 1d0 29d0)))))
            (mean ($+ ($gather b0 sidx) ($* ($gather b1 sidx) zx))))
       (observe (student-t nu mean zs) zy)
-      (append (list mu0 mu1 s0 s1 zs nu) (loop for j below n-subj collect ($aref b1 j))))))
+      (append (list mu0 mu1 s0 s1 zs nu) (loop :for j :below n-subj :collect ($aref b1 j))))))
 
 (defun ch16-repeated-measures (&key (seed 10))
   "Chapter 16.3: 25 subjects, 132 points; per-subject slopes shrink towards the group slope."
@@ -1188,10 +1188,10 @@ sigma1 zsigma nu slope_1 ... slope_J)."
             (format t "  ~d subjects, ~d points~%" nj (length x))
             (report "group level (standardised scale)" s '("mu0" "mu1 (slope)" "sigma0" "sigma1" "zsigma" "nu") :digits 3)
             (format t "~%  subject  points   separate least-squares slope   posterior slope (original units)~%")
-            (let ((counts (loop for j below nj collect (count j codes))))
+            (let ((counts (loop :for j :below nj :collect (count j codes))))
               (dolist (j (list (position (reduce #'min counts) counts) 0 (position (reduce #'max counts) counts)))
-                (let* ((xs (loop for c in codes for v in x when (= c j) collect v))
-                       (ys (loop for c in codes for v in y when (= c j) collect v))
+                (let* ((xs (loop :for c :in codes :for v :in x :when (= c j) :collect v))
+                       (ys (loop :for c :in codes :for v :in y :when (= c j) :collect v))
                        (sep (and (> (length (remove-duplicates xs)) 1) (second (%ols (list xs) ys)))))
                   (format t "  ~7a ~7d   ~28a   ~,3f~%" (let ((nm (nth j levels))) (if (numberp nm) (round nm) nm)) (nth j counts)
                           (if sep (format nil "~,3f" sep) "undefined")
@@ -1213,7 +1213,7 @@ Returns (zb0 zb_1 ... zb_k zsigma nu)."
          (zs (sample (uniform-continuous 0.001d0 1000d0)))
          (nu ($+ 1d0 (sample (exponential (/ 1d0 29d0))))))
     (observe (student-t nu ($+ zb0 ($matvec xmat zb)) zs) zy)
-    (append (list zb0) (loop for j below k collect ($aref zb j)) (list zs nu))))
+    (append (list zb0) (loop :for j :below k :collect ($aref zb j)) (list zs nu))))
 
 (defun %fit-multi (predictors zy)
   "Fit MULTI-REGRESSION to the standardised PREDICTOR columns; (values samples stats)."
@@ -1251,9 +1251,9 @@ least squares; the interaction model is compared with LOO."
                               (%mean btk) (%hdi-string btk) (third ols2))
                       (format t "    R^2 of the posterior-mean line: ~,3f~%"
                               (let* ((b (mapcar #'%mean (list (%column-of s2 0) (%column-of s2 1) (%column-of s2 2))))
-                                     (res (loop for a in zsp for c in ztk for y in zy
-                                                sum (expt (- y (first b) (* (second b) a) (* (third b) c)) 2))))
-                                (- 1 (/ res (loop for y in zy sum (* y y)))))))
+                                     (res (loop :for a :in zsp :for c :in ztk :for y :in zy
+                                                :sum (expt (- y (first b) (* (second b) a) (* (third b) c)) 2))))
+                                (- 1 (/ res (loop :for y :in zy :sum (* y y)))))))
                     (format t "~%  Model 3, Spend + PrcntTake + Spend x PrcntTake~%")
                     (let ((bint (%column-of s3 3)))
                       (format t "    standardised interaction coefficient: mean ~,3f  95% HDI ~a~%"
@@ -1285,7 +1285,7 @@ uniform(sd y / 100, 10 sd y).  Returns (a0 sigma_A sigma_y a_1 ... a_J)."
            (a ($* sa z))
            (sy (sample (uniform-continuous (/ ysd 100d0) (* 10d0 ysd)))))
       (observe (normal ($+ a0 ($gather a gidx)) sy) ys)
-      (append (list a0 sa sy) (loop for j below n-groups collect ($aref a j))))))
+      (append (list a0 sa sy) (loop :for j :below n-groups :collect ($aref a j))))))
 
 (defquery ancova-one-way (ys gidx n-groups xs xmean xsd ymean ysd)
   "As ANOVA-ONE-WAY plus a covariate: y ~ normal(a0 + a_gidx + b (x - mean x), sigma_y),
@@ -1299,7 +1299,7 @@ b ~ normal(0, 2 sd y / sd x).  Returns (a0 sigma_A sigma_y b a_1 ... a_J)."
            (sy (sample (uniform-continuous (/ ysd 100d0) (* 10d0 ysd))))
            (xc ($- xs xmean)))
       (observe (normal ($+ a0 ($gather a gidx) ($* b xc)) sy) ys)
-      (append (list a0 sa sy b) (loop for j below n-groups collect ($aref a j))))))
+      (append (list a0 sa sy b) (loop :for j :below n-groups :collect ($aref a j))))))
 
 (defun %centre-deflections (s first-a)
   "(values group-means deflections): per sample, the group means a0 + a_j (a0 at index 0,
@@ -1314,7 +1314,7 @@ book's a0 is then a0 + mean(a))."
 
 (defun %contrast (means weights)
   "Sample-wise sum of WEIGHTS times group MEANS (each sample a list)."
-  (mapcar (lambda (m) (loop for w in weights for x in m sum (* w x))) means))
+  (mapcar (lambda (m) (loop :for w :in weights :for x :in m :sum (* w x))) means))
 
 (defun ch18-oneway-anova (&key (seed 12))
   "Chapter 18: does longevity depend on the companions?  Group means and contrasts, then the
@@ -1327,15 +1327,15 @@ same with the thorax length as a covariate (which removes much of the within-gro
              (xmean (%mean thorax)) (xsd (%sd thorax)) (sigma-anova nil)
              (contrasts
                (flet ((w (&rest pairs)
-                        (loop for l in levels
-                              collect (or (cdr (assoc l pairs :test #'string=)) 0d0))))
+                        (loop :for l :in levels
+                              :collect (or (cdr (assoc l pairs :test #'string=)) 0d0))))
                  (list (cons "Virgin8 vs Virgin1" (w '("Virgin8" . 1d0) '("Virgin1" . -1d0)))
                        (cons "Virgin8 vs (None0, Pregnant1, Pregnant8)"
                              (w '("Virgin8" . 1d0) '("None0" . -0.3333333333333333d0)
                                 '("Pregnant1" . -0.3333333333333333d0) '("Pregnant8" . -0.3333333333333333d0)))
                        (cons "Pregnant8 vs None0" (w '("Pregnant8" . 1d0) '("None0" . -1d0)))))))
         (format t "  groups: ~{~a~^, ~}~%  sample means: ~{~,1f~^, ~}~%" levels
-                (loop for j below nj collect (%mean (loop for c in codes for v in y when (= c j) collect v))))
+                (loop :for j :below nj :collect (%mean (loop :for c :in codes :for v :in y :when (= c j) :collect v))))
         (let ((s (doquery :nuts 'anova-one-way (list (%vec y) gidx nj ymean ysd)
                           :samples 4000 :burn-in 1500 :gradient :vector-reverse-mode)))
           (format t "~%  ANOVA (no covariate)~%")
@@ -1381,12 +1381,12 @@ sigma_1 ... sigma_J a_1 ... a_J)."
                    (rt ($/ ($+ mode ($sqrt ($+ ($* mode mode) ($* 4d0 ($* sd sd))))) ($* 2d0 ($* sd sd))))
                    (sg (sample (iid (gamma ($+ 1d0 ($* mode rt)) rt) n-groups))))
               (observe (normal ($+ a0 ($gather a gidx)) ($gather sg gidx)) ys)
-              (append (list a0 sa) (loop for j below n-groups collect ($aref sg j))
-                      (loop for j below n-groups collect ($aref a j))))
+              (append (list a0 sa) (loop :for j :below n-groups :collect ($aref sg j))
+                      (loop :for j :below n-groups :collect ($aref a j))))
             (let ((sy (sample (uniform-continuous (/ ysd 100d0) (* 10d0 ysd)))))
               (observe (normal ($+ a0 ($gather a gidx)) sy) ys)
-              (append (list a0 sa) (loop repeat n-groups collect sy)
-                      (loop for j below n-groups collect ($aref a j)))))))))
+              (append (list a0 sa) (loop :repeat n-groups :collect sy)
+                      (loop :for j :below n-groups :collect ($aref a j)))))))))
 
 (defun ch19-heterogeneous-variance (&key (seed 13))
   "Chapter 19.1.5: four groups with similar means but very different spreads; allowing one
@@ -1397,8 +1397,8 @@ scale per group is compared with a common scale by LOO."
     (multiple-value-bind (codes levels) (codes grp)
       (let* ((nj (length levels)) (ymean (%mean y)) (ysd (%sd y)) (gidx (%index-vec codes)) (fits '()))
         (format t "  groups ~{~a~^, ~}~%  sample means ~{~,2f~^, ~}~%  sample sds   ~{~,2f~^, ~}~%" levels
-                (loop for j below nj collect (%mean (loop for c in codes for v in y when (= c j) collect v)))
-                (loop for j below nj collect (%sd (loop for c in codes for v in y when (= c j) collect v))))
+                (loop :for j :below nj :collect (%mean (loop :for c :in codes :for v :in y :when (= c j) :collect v)))
+                (loop :for j :below nj :collect (%sd (loop :for c :in codes :for v :in y :when (= c j) :collect v))))
         (dolist (hetero '(nil t))
           (multiple-value-bind (s st)
               (doquery :nuts 'anova-hetero (list (%vec y) gidx nj ymean ysd hetero)
@@ -1446,25 +1446,25 @@ Returns the vector (a0 sigma sA1 sA2 sA12 a1 a2 a12)."
                  (cidx (%index-vec (mapcar (lambda (p o) (+ (* p no) o)) pc oc)))
                  (s (doquery :nuts 'anova-two-way (list zy (%index-vec pc) (%index-vec oc) cidx np no)
                              :samples 500 :burn-in 500 :gradient :vector-reverse-mode))
-                 (rows-of (loop for p below np
-                                collect (loop for i below n when (= (nth i pc) p) collect (nth i oc))))
+                 (rows-of (loop :for p :below np
+                                :collect (loop :for i :below n :when (= (nth i pc) p) :collect (nth i oc))))
                  (marg
                    (mapcar (lambda (v)
-                             (loop for p below np
-                                   collect (let ((rows (nth p rows-of)))
+                             (loop :for p :below np
+                                   :collect (let ((rows (nth p rows-of)))
                                              (+ (* sy (+ (aref v 0) (aref v (+ 5 p))
-                                                         (/ (loop for o in rows
-                                                                  sum (+ (aref v (+ 5 np o)) (aref v (+ 5 np no (+ (* p no) o)))))
+                                                         (/ (loop :for o :in rows
+                                                                  :sum (+ (aref v (+ 5 np o)) (aref v (+ 5 np no (+ (* p no) o)))))
                                                             (length rows))))
                                                 my))))
                            s)))
             (format t "  ~d salaries, ~d positions, ~d organisations, ~d occupied cells~%"
                     n np no (length (remove-duplicates (coerce cidx 'list))))
             (format t "~%  salary by position: sample mean   posterior mean (model-based marginal)   95% HDI~%")
-            (loop for p below np for name in plevels
-                  do (let ((xs (%column-of marg p)))
+            (loop :for p :below np :for name :in plevels
+                  :do (let ((xs (%column-of marg p)))
                        (format t "    ~4a ~13d ~22d   ~a~%" name
-                               (round (%mean (loop for c in pc for v in salary when (= c p) collect v)))
+                               (round (%mean (loop :for c :in pc :for v :in salary :when (= c p) :collect v)))
                                (round (%mean xs))
                                (multiple-value-bind (lo hi) (hpd-interval xs 0.95d0) (format nil "[~d, ~d]" (round lo) (round hi))))))
             (let* ((i-ft1 (position "FT1" plevels :test #'string=)) (i-ft3 (position "FT3" plevels :test #'string=))
@@ -1477,8 +1477,8 @@ Returns the vector (a0 sigma sA1 sA2 sA12 a1 a2 a12)."
                     (%mean (mapcar (lambda (v) (aref v 4)) s)))
             (format t "  residual scale ~,2f (standardised units)~%" (%mean (mapcar (lambda (v) (aref v 1)) s)))
             (%check "the model-based salary of every position is within 2% of its sample mean"
-                    (loop for p below np
-                          always (let ((sm (%mean (loop for c in pc for v in salary when (= c p) collect v))))
+                    (loop :for p :below np
+                          :always (let ((sm (%mean (loop :for c :in pc :for v :in salary :when (= c p) :collect v))))
                                    (%near (%mean (%column-of marg p)) sm (* 0.02d0 sm)))))
             s))))))
 
@@ -1498,13 +1498,13 @@ Returns the vector (a0 sigma sA1 sA2 sA12 a1 a2 a12)."
          (rows (apply #'mapcar (lambda (&rest xs) (cons 1d0 xs)) columns)))
     (dotimes (it 25 b)
       (let ((grad (make-list k :initial-element 0d0))
-            (hess (loop repeat k collect (make-list k :initial-element 0d0))))
-        (loop for r in rows for yi in y
-              do (let* ((p (/ 1d0 (+ 1d0 (exp (- (loop for bj in b for x in r sum (* bj x)))))))
+            (hess (loop :repeat k :collect (make-list k :initial-element 0d0))))
+        (loop :for r :in rows :for yi :in y
+              :do (let* ((p (/ 1d0 (+ 1d0 (exp (- (loop :for bj :in b :for x :in r :sum (* bj x)))))))
                         (w (* p (- 1d0 p))))
-                   (loop for x in r for g on grad do (incf (car g) (* x (- yi p))))
-                   (loop for hrow in hess for xi in r
-                         do (loop for h on hrow for xj in r do (incf (car h) (* w xi xj))))))
+                   (loop :for x :in r :for g :on grad :do (incf (car g) (* x (- yi p))))
+                   (loop :for hrow :in hess :for xi :in r
+                         :do (loop :for h :on hrow :for xj :in r :do (incf (car h) (* w xi xj))))))
         (setf b (mapcar #'+ b (%gauss-solve hess grad)))))))
 
 (defun ch20-logistic-regression (&key (seed 15))
@@ -1557,13 +1557,13 @@ sigma ~ uniform(K/1000, 10 K).  Returns (mu sigma theta_2 ... theta_{K-2})."
          (sg (sample (uniform-continuous (/ kk 1000d0) (* 10d0 kk))))
          (d (sample (dirichlet (make-list (- kk 2) :initial-element 1d0) :vector t)))
          (inner (let ((acc 0d0))
-                  (loop for j below (- kk 3) collect (setf acc ($+ acc ($aref d j))))))
+                  (loop :for j :below (- kk 3) :collect (setf acc ($+ acc ($aref d j))))))
          (thetas (append (list 1.5d0)
                          (mapcar (lambda (c) ($+ 1.5d0 ($* (- kk 2d0) c))) inner)
                          (list (- kk 0.5d0))))
          (cdfs (mapcar (lambda (th) (%phi ($/ ($- th mu) sg))) thetas))
-         (probs (loop for k below kk
-                      collect (cond ((= k 0) (first cdfs))
+         (probs (loop :for k :below kk
+                      :collect (cond ((= k 0) (first cdfs))
                                     ((= k (1- kk)) ($- 1d0 (car (last cdfs))))
                                     (t ($- (nth k cdfs) (nth (1- k) cdfs)))))))
     (%potential (reduce #'$+ (mapcar (lambda (c p) ($* c ($log ($+ p 1d-12)))) counts probs)))
@@ -1574,20 +1574,20 @@ sigma ~ uniform(K/1000, 10 K).  Returns (mu sigma theta_2 ... theta_{K-2})."
   (%seed seed)
   (%banner "Chapter 21: ordinal probit, one group (OrdinalProbitData-1grp-1.csv)")
   (let* ((y (%cols "OrdinalProbitData-1grp-1.csv" "Y")) (n (length y)) (kk 7)
-         (counts (loop for c from 1 to kk collect (float (count c y :key #'round) 1d0))))
+         (counts (loop :for c :from 1 :to kk :collect (float (count c y :key #'round) 1d0))))
     (format t "  check: standard normal cdf at 1.96 is ~,7f (exact 0.9750021)~%"
             (let ((z (%phi 1.96d0))) (if (numberp z) z (vipassana::node-value z))))
     (format t "  counts of the ratings 1..7: ~{~d~^ ~}~%" (mapcar #'round counts))
     (let* ((s (doquery :nuts 'ordinal-probit (list counts) :samples 3000 :burn-in 1500))
            (mu-m (%mean (%column-of s 0))) (sg-m (%mean (%column-of s 1))))
-      (report "posterior" s (append '("mu" "sigma") (loop for j from 2 to (- kk 2) collect (format nil "theta[~d]" j)))
+      (report "posterior" s (append '("mu" "sigma") (loop :for j :from 2 :to (- kk 2) :collect (format nil "theta[~d]" j)))
               :digits 3)
       (format t "~%  rating   data share   posterior-mean model~%")
-      (let* ((th (append (list 1.5d0) (loop for j below (- kk 3) collect (%mean (%column-of s (+ 2 j)))) (list (- kk 0.5d0))))
+      (let* ((th (append (list 1.5d0) (loop :for j :below (- kk 3) :collect (%mean (%column-of s (+ 2 j)))) (list (- kk 0.5d0))))
              (cdf (lambda (z) (let ((v (%phi (%d z)))) (if (numberp v) v (vipassana::node-value v)))))
              (cs (mapcar (lambda (t0) (funcall cdf (/ (- t0 mu-m) sg-m))) th)))
-        (loop for k from 1 to kk
-              do (format t "  ~6d ~11,3f ~14,3f~%" k (/ (nth (1- k) counts) n)
+        (loop :for k :from 1 :to kk
+              :do (format t "  ~6d ~11,3f ~14,3f~%" k (/ (nth (1- k) counts) n)
                          (cond ((= k 1) (first cs)) ((= k kk) (- 1 (car (last cs)))) (t (- (nth (1- k) cs) (nth (- k 2) cs)))))))
       s)))
 
@@ -1621,8 +1621,8 @@ checked against the table's own odds ratio."
                (cellidx (%index-vec (mapcar (lambda (h e) (+ (* h nc) e)) hc ec)))
                (s (doquery :nuts 'poisson-table (list (%vec count) (%index-vec hc) (%index-vec ec) cellidx nr nc)
                            :samples 3000 :burn-in 1500 :gradient :vector-reverse-mode))
-               (cell (lambda (h e) (loop for hh in hc for ee in ec for c in count
-                                         when (and (= hh h) (= ee e)) return c))))
+               (cell (lambda (h e) (loop :for hh :in hc :for ee :in ec :for c :in count
+                                         :when (and (= hh h) (= ee e)) :return c))))
           (format t "  ~d people in a ~d x ~d table (hair: ~{~a~^, ~}; eye: ~{~a~^, ~})~%"
                   (round (reduce #'+ count)) nr nc hlev elev)
           (format t "  interaction scale sigma_AB: mean ~,2f, 95% HDI ~a   (0 would mean independence)~%"
@@ -1639,8 +1639,8 @@ checked against the table's own odds ratio."
             (format t "  log odds ratio, Blond vs Black hair, Blue vs Brown eyes:  posterior mean ~,3f  95% HDI ~a;  the table's own value ~,3f~%"
                     (%mean lor) (%hdi-string lor) data-lor))
           (let ((worst 0d0))
-            (loop for r below (length count)
-                  do (let* ((h (nth r hc)) (e (nth r ec))
+            (loop :for r :below (length count)
+                  :do (let* ((h (nth r hc)) (e (nth r ec))
                             (fit (%mean (mapcar (lambda (v)
                                                   (exp (+ (aref v 0) (aref v (+ 4 h)) (aref v (+ 4 nr e))
                                                           (aref v (+ 4 nr nc (+ (* h nc) e))))))
@@ -1682,8 +1682,8 @@ and compared with LOO; effect size is (mu_1 - mu_0) / sqrt((sigma_0^2 + sigma_1^
            (ys (%vec scores)) (ymean (%mean scores)) (ysd (%sd scores))
            (fits '()))
       (format t "  groups: ~{~a~^, ~}; sample means ~{~,2f~^, ~}; sample sds ~{~,2f~^, ~}~%" levels
-              (loop for g in levels collect (%mean (loop for s in scores for gg in groups when (string= g gg) collect s)))
-              (loop for g in levels collect (%sd (loop for s in scores for gg in groups when (string= g gg) collect s))))
+              (loop :for g :in levels :collect (%mean (loop :for s :in scores :for gg :in groups :when (string= g gg) :collect s)))
+              (loop :for g :in levels :collect (%sd (loop :for s :in scores :for gg :in groups :when (string= g gg) :collect s))))
       (dolist (robust '(t nil))
         (multiple-value-bind (s st)
             (doquery :nuts 'two-group-t (list ys gidx ymean ysd robust)
@@ -1723,7 +1723,7 @@ above it holds MASS.  (values lo hi)."
       (incf tot (aref d i)))
     (let ((low 0d0) (high (reduce #'max d)))
       (dotimes (it 80)
-        (let* ((level (/ (+ low high) 2)) (inside (loop for v across d when (>= v level) sum v)))
+        (let* ((level (/ (+ low high) 2)) (inside (loop :for v :across d :when (>= v level) :sum v)))
           (if (>= (/ inside tot) mass) (setf low level) (setf high level))))
       (let ((first nil) (last nil))
         (dotimes (i m) (when (>= (aref d i) low) (unless first (setf first i)) (setf last i)))
@@ -1736,7 +1736,7 @@ above it holds MASS.  (values lo hi)."
   (let* ((flips (%flips)) (n (length flips)) (z (reduce #'+ flips)) (exact (/ (+ 1d0 z) (+ 2d0 n)))
          (chain (%metropolis-coin z n 1d0 1d0 30000 0.04d0 0.95d0))
          (early (%mean (subseq chain 0 20))) (burned (nthcdr 500 chain))
-         (thin (loop for x in burned for i from 0 when (zerop (mod i 10)) collect x))
+         (thin (loop :for x :in burned :for i :from 0 :when (zerop (mod i 10)) :collect x))
          (ess-full (effective-sample-size burned)) (ess-thin (effective-sample-size thin)))
     (format t "  23.2  chain started at theta = 0.95, posterior mean ~,4f~%" exact)
     (format t "    mean of the first 20 steps ~,4f;  mean after discarding 500 steps ~,4f~%" early (%mean burned))
@@ -1749,7 +1749,7 @@ above it holds MASS.  (values lo hi)."
     ;; 23.3 HDI of a grid approximation, of an MCMC sample and of a function
     (let ((a (+ 1d0 z)) (b (+ 1d0 (- n z))))
       (multiple-value-bind (g-lo g-hi) (%beta-hdi a b)
-        (multiple-value-bind (s-lo s-hi) (hpd-interval (loop repeat 40000 collect (draw (beta a b))) 0.95d0)
+        (multiple-value-bind (s-lo s-hi) (hpd-interval (loop :repeat 40000 :collect (draw (beta a b))) 0.95d0)
           (multiple-value-bind (f-lo f-hi) (%hdi-of-density (lambda (th) (%beta-pdf th a b)) 0d0 1d0)
             (format t "~%  23.3  95% HDI of Beta(~d, ~d):  grid [~,4f, ~,4f]   sample [~,4f, ~,4f]   density function [~,4f, ~,4f]~%"
                     (round a) (round b) g-lo g-hi s-lo s-hi f-lo f-hi)
@@ -1768,13 +1768,13 @@ above it holds MASS.  (values lo hi)."
     ;; a change of variable: phi = logit(theta) for theta ~ Beta(2, 3) has density p(theta) theta (1 - theta)
     (let* ((sig (lambda (x) (/ 1d0 (+ 1d0 (exp (- x))))))
            (m 20000) (dphi (/ 2d0 m))
-           (via-phi (loop for i below m
-                          sum (let* ((phi (+ -1d0 (* dphi (+ i 0.5d0)))) (th (funcall sig phi)))
+           (via-phi (loop :for i :below m
+                          :sum (let* ((phi (+ -1d0 (* dphi (+ i 0.5d0)))) (th (funcall sig phi)))
                                 (* dphi (%beta-pdf th 2d0 3d0) th (- 1d0 th)))))
            (via-theta (let ((lo (funcall sig -1d0)) (hi (funcall sig 1d0)) (dt 0d0))
                         (setf dt (/ (- hi lo) m))
-                        (loop for i below m sum (* dt (%beta-pdf (+ lo (* dt (+ i 0.5d0))) 2d0 3d0)))))
-           (sim (%frac (lambda (th) (< -1d0 (log (/ th (- 1d0 th))) 1d0)) (loop repeat 40000 collect (draw (beta 2d0 3d0))))))
+                        (loop :for i :below m :sum (* dt (%beta-pdf (+ lo (* dt (+ i 0.5d0))) 2d0 3d0)))))
+           (sim (%frac (lambda (th) (< -1d0 (log (/ th (- 1d0 th))) 1d0)) (loop :repeat 40000 :collect (draw (beta 2d0 3d0))))))
       (format t "  P(-1 < logit(theta) < 1) for theta ~~ Beta(2, 3): from the density of phi ~,4f, from the density of theta ~,4f, by simulation ~,4f~%"
               via-phi via-theta sim)
       (%check "the transformed density, with its Jacobian theta (1 - theta), gives the same probability"

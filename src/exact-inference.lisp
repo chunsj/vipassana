@@ -43,12 +43,12 @@
 
 (defun next-script (trace)
   "Odometer successor of a run's choices (TRACE is latest first), or :DONE."
-  (loop for rest on trace
-        for (i . n) = (car rest)
-        when (< (1+ i) n)
-          do (return (append (reverse (mapcar #'car (cdr rest)))
+  (loop :for rest :on trace
+        :for (i . n) := (car rest)
+        :when (< (1+ i) n)
+          :do (return (append (reverse (mapcar #'car (cdr rest)))
                              (list (1+ i))))
-        finally (return :done)))
+        :finally (return :done)))
 
 (defun enumerate-query (thunk)
   "Run THUNK once per path through its SAMPLE choices.  Returns (values
@@ -133,8 +133,8 @@ zero probability; USED is :RW or :PRIOR, how the proposed site was changed."
 addresses is built once per trace that stays current)."
   (let ((addresses (or (ptrace-addresses trace)
                        (setf (ptrace-addresses trace)
-                             (coerce (loop for a being the hash-keys of (ptrace-sites trace)
-                                           collect a)
+                             (coerce (loop :for a :being :the :hash-keys :of (ptrace-sites trace)
+                                           :collect a)
                                      'vector)))))
     (aref addresses (random (length addresses)))))
 
@@ -166,10 +166,10 @@ prior ratios of all reused and moved sites."
 random-walk step multiplier is tuned by stochastic approximation so that the
 mean acceptance probability of random-walk moves approaches TARGET.  It is then
 frozen, so the sampling phase is an ordinary fixed Markov chain."
-  (let ((current (loop repeat init-tries
-                       thereis (run-program thunk (make-hash-table :test #'equal)
+  (let ((current (loop :repeat init-tries
+                       :thereis (run-program thunk (make-hash-table :test #'equal)
                                             nil :prior 1d0)
-                       finally (error "No initial trace with nonzero probability.")))
+                       :finally (error "No initial trace with nonzero probability.")))
         (log-scale 0d0)
         (rw-n 0)
         (steps 0) (accepts 0d0)
@@ -190,10 +190,10 @@ frozen, so the sampling phase is an ordinary fixed Markov chain."
                    (case used
                      (:rw    (incf rw-steps)    (incf rw-accepts accept))
                      (:prior (incf prior-steps) (incf prior-accepts accept)))))))
-      (loop repeat burn-in do (advance adapt nil))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (advance nil t))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+      (loop :repeat burn-in :do (advance adapt nil))
+      (let ((results (loop :repeat samples
+                           :do (loop :repeat thin :do (advance nil t))
+                           :collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
                                           (ptrace-result current)))))
         (values results
                 (list :acceptance (if (plusp steps) (/ accepts steps) 0d0)

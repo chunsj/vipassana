@@ -16,8 +16,8 @@
     (dolist (y *obs*) (observe (mvn #(0d0 0d0) (m (list (list 1d0 rho) (list rho 1d0)))) y))
     rho))
 (let* ((is (doquery :importance #'bad-cov nil :samples 40000))
-       (ref (let ((num 0d0) (den 0d0)) (loop for r from -0.99875d0 below 1d0 by 0.0025d0
-                  do (let ((w (exp (reduce #'+ *obs* :key (lambda (y) (log-pdf (mvn #(0d0 0d0) (m (list (list 1d0 r) (list r 1d0)))) y))))))
+       (ref (let ((num 0d0) (den 0d0)) (loop :for r :from -0.99875d0 :below 1d0 :by 0.0025d0
+                  :do (let ((w (exp (reduce #'+ *obs* :key (lambda (y) (log-pdf (mvn #(0d0 0d0) (m (list (list 1d0 r) (list r 1d0)))) y))))))
                        (incf num (* w r)) (incf den w))) (/ num den))))
   (format t "grid E[rho] = ~,4f~%" ref)
   (check "importance survives invalid covariances" (< (abs (- (let ((z (reduce #'+ is :key #'cdr))) (/ (reduce #'+ is :key (lambda (e) (* (car e) (cdr e)))) z)) ref)) 0.04) (let ((z (reduce #'+ is :key #'cdr))) (/ (reduce #'+ is :key (lambda (e) (* (car e) (cdr e)))) z)))

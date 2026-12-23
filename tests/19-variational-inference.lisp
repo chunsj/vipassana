@@ -61,7 +61,7 @@
            (format nil "exact ~,3f full ~,3f mean-field ~,3f" exact-log-z (fourth fr) (fourth mf)))))
 
 ;;; 3. Agreement with NUTS on a model with constrained parameters.
-(defparameter *ys* (loop for i below 40 collect (+ 170d0 (* 8d0 (sin (* 1.7d0 i))) (* 3d0 (cos (* 0.37d0 i i))))))
+(defparameter *ys* (loop :for i :below 40 :collect (+ 170d0 (* 8d0 (sin (* 1.7d0 i))) (* 3d0 (cos (* 0.37d0 i i))))))
 (defquery normal-model (ys) (let ((mu (sample (normal 170 30))) (sigma (sample (half-normal 20))))
                               (observe (iid (normal mu sigma) (length ys)) ys) (list mu sigma)))
 (let ((vi (doquery :advi #'normal-model (list *ys*) :samples 4000))
@@ -78,7 +78,7 @@
 ;;; 4. The scale of the parameters must not matter: the data are near 5000 and the prior is wide, so
 ;;;    the starting point is far from the mode (the warm start and the step-size choice handle this).
 (defquery far (ys) (let ((mu (sample (normal 0 10000)))) (observe (iid (normal mu 10) (length ys)) ys) mu))
-(let ((ys (loop for i below 25 collect (+ 5000d0 (* 10d0 (sin (* 2.3d0 i)))))))
+(let ((ys (loop :for i :below 25 :collect (+ 5000d0 (* 10d0 (sin (* 2.3d0 i)))))))
   (check "data near 5000 with prior N(0, 10000): posterior mean found"
          (close-p (mean (doquery :advi #'far (list ys) :samples 500)) (mean ys) 2d0)
          (format nil "~,2f vs ~,2f" (mean (doquery :advi #'far (list ys) :samples 500)) (mean ys))))

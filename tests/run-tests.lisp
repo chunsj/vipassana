@@ -35,9 +35,9 @@
 
 (defun last-line-with (string text)
   (let ((end (length string)))
-    (loop for pos = (position #\Newline string :end end :from-end t)
-          for start = (if pos (1+ pos) 0)
-          do (let ((line (subseq string start end)))
+    (loop :for pos := (position #\Newline string :end end :from-end t)
+          :for start := (if pos (1+ pos) 0)
+          :do (let ((line (subseq string start end)))
                (when (search text line) (return line)))
              (if pos (setf end pos) (return nil)))))
 
@@ -69,8 +69,8 @@ test and returns true when every test passed."
           (unless ok
             (setf all-ok nil)
             ;; show the failing checks, or the end of the output for a crash
-            (let ((lines (loop with s = (make-string-input-stream text)
-                               for l = (read-line s nil) while l collect l)))
+            (let ((lines (loop :with s := (make-string-input-stream text)
+                               :for l := (read-line s nil) :while l :collect l)))
               (dolist (l (or (remove-if-not (lambda (l) (search "FAIL" l)) lines)
                              (last lines 8)))
                 (format t "        ~a~%" l)))))
@@ -88,9 +88,9 @@ test and returns true when every test passed."
 
 (unless (member :vipassana-tests-no-run *features*)
   (let* ((numbers (and (script-p)
-                       (loop for a in (rest sb-ext:*posix-argv*)
-                             for k = (parse-integer a :junk-allowed t)
-                             when k collect k)))
+                       (loop :for a :in (rest sb-ext:*posix-argv*)
+                             :for k := (parse-integer a :junk-allowed t)
+                             :when k :collect k)))
          (ok (run numbers)))
     (when (and (script-p) (not ok))
       (sb-ext:exit :code 1 :abort t))))

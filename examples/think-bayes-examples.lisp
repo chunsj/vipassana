@@ -51,7 +51,7 @@
 (defquery dice-problem (rolls &optional (sides '(4 6 8 12 20)))
   (let ((d (sample (uniform-dist sides))))
     (dolist (r rolls)
-      (observe (uniform-dist (loop for k from 1 to d collect k)) r))
+      (observe (uniform-dist (loop :for k :from 1 :to d :collect k)) r))
     d))
 
 ;;; ------------------------------------------------------------------
@@ -75,15 +75,15 @@
 
 (defun %triangle-grid (steps)
   "Normalized alist of (x . weight) on 0..STEPS/STEPS with tent weights peaking at 1/2."
-  (loop for k from 0 to steps
-        for w = (if (<= k (/ steps 2)) k (- steps k))
-        when (plusp w)
-          collect (cons (/ k steps) w)))
+  (loop :for k :from 0 :to steps
+        :for w := (if (<= k (/ steps 2)) k (- steps k))
+        :when (plusp w)
+          :collect (cons (/ k steps) w)))
 
 (defquery euro-coin-grid (heads total &key (prior :uniform) (steps 100))
   (let* ((prior-dist (ecase prior
-                       (:uniform  (uniform-dist (loop for k from 0 to steps
-                                                      collect (/ k steps))))
+                       (:uniform  (uniform-dist (loop :for k :from 0 :to steps
+                                                      :collect (/ k steps))))
                        (:triangle (categorical (%triangle-grid steps)))))
          (x (sample prior-dist)))
     (observe (binomial total x) heads)
@@ -98,7 +98,7 @@
 ;;; 5. Chapter 5: The Locomotive (German Tank) Problem
 
 (defquery locomotive-problem (seen-numbers &key (upper 1000) (prior :power-law) (alpha 1))
-  (let* ((ns (loop for n from 1 to upper collect n))
+  (let* ((ns (loop :for n :from 1 :to upper :collect n))
          (prior-dist (ecase prior
                        (:uniform   (uniform-dist ns))
                        (:power-law (categorical
@@ -106,7 +106,7 @@
                                             ns)))))
          (n (sample prior-dist)))
     (dolist (k seen-numbers)
-      (observe (uniform-dist (loop for i from 1 to n collect i)) k))
+      (observe (uniform-dist (loop :for i :from 1 :to n :collect i)) k))
     n))
 
 ;;; ------------------------------------------------------------------
@@ -119,8 +119,8 @@
 (defquery dnd-best-stat (&optional (num-stats 6))
   "Maximum of NUM-STATS independent 3d6 rolls."
   (let ((d6 (uniform-dist '(1 2 3 4 5 6))))
-    (loop repeat num-stats
-          maximize (+ (sample d6) (sample d6) (sample d6)))))
+    (loop :repeat num-stats
+          :maximize (+ (sample d6) (sample d6) (sample d6)))))
 
 ;;; ------------------------------------------------------------------
 ;;; 7. Chapter 8: Poisson Processes — World Cup Soccer Goal Rates
@@ -181,12 +181,12 @@ Returns (values best-bid max-expected-gain)."
                         posterior-prices))
          (best-bid nil)
          (best-gain -1d0))
-    (loop for bid from min-bid to max-bid by step
-          for b = (%dbl bid)
-          for eg = (mean (mapcar (lambda (v d) (showcase-gain b v d))
+    (loop :for bid :from min-bid :to max-bid :by step
+          :for b := (%dbl bid)
+          :for eg := (mean (mapcar (lambda (v d) (showcase-gain b v d))
                                  posterior-prices diffs))
-          when (> eg best-gain)
-            do (setf best-gain eg best-bid bid))
+          :when (> eg best-gain)
+            :do (setf best-gain eg best-bid bid))
     (values best-bid best-gain)))
 
 ;;; ------------------------------------------------------------------
@@ -197,7 +197,7 @@ Returns (values best-bid max-expected-gain)."
   :fair)
 
 (defquery euro-hypothesis-biased (heads total &key (steps 100))
-  (let ((x (sample (uniform-dist (loop for k from 0 to steps collect (/ k steps))))))
+  (let ((x (sample (uniform-dist (loop :for k :from 0 :to steps :collect (/ k steps))))))
     (observe (binomial total x) heads)
     x))
 
@@ -234,7 +234,7 @@ without replacement from TOTAL-N containing MARKED-K tagged individuals."
 (defquery mark-recapture-model (marked-k sample-n recaptured-k &key (max-n 500))
   "Posterior over total population size N given mark-recapture counts."
   (let* ((min-n (+ marked-k (- sample-n recaptured-k)))
-         (n (sample (uniform-dist (loop for pop from min-n to max-n collect pop))))
+         (n (sample (uniform-dist (loop :for pop :from min-n :to max-n :collect pop))))
          (p (%hypergeometric-prob n marked-k sample-n recaptured-k)))
     (observe (flip (max 0d0 (min 1d0 p))) t)
     n))
@@ -329,8 +329,8 @@ rebound only for the duration of the call)."
   ;; CDF of 3d6, P(max <= k) = F(k)^6.
   (let* ((d-3d6  (doquery :enumerate #'dnd-3d6 '()))
          (cdf    (lambda (k) (float (prob (lambda (x) (<= x k)) d-3d6) 1d0)))
-         (exact-mean (loop for k from 3 to 18
-                           sum (* k (- (expt (funcall cdf k) 6)
+         (exact-mean (loop :for k :from 3 :to 18
+                           :sum (* k (- (expt (funcall cdf k) 6)
                                        (expt (funcall cdf (1- k)) 6)))))
          (exact-p16  (- 1d0 (expt (funcall cdf 15) 6)))
          (d-best (doquery :importance #'dnd-best-stat '(6) :samples 100000)))

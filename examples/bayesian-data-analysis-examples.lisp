@@ -104,9 +104,9 @@ not change the posterior."
 (defquery eight-schools-centered (ys sigmas)
   (let* ((mu     (sample (uniform-continuous -100 100)))
          (tau    (sample (uniform-continuous 0 30)))
-         (thetas (loop for y in ys
-                       for s in sigmas
-                       collect (let ((th (sample (normal mu tau))))
+         (thetas (loop :for y :in ys
+                       :for s :in sigmas
+                       :collect (let ((th (sample (normal mu tau))))
                                  (observe (normal th s) y)
                                  th))))
     (list* mu tau thetas)))
@@ -114,9 +114,9 @@ not change the posterior."
 (defquery eight-schools-nc (ys sigmas)
   (let* ((mu     (sample (uniform-continuous -100 100)))
          (tau    (sample (uniform-continuous 0 30)))
-         (thetas (loop for y in ys
-                       for s in sigmas
-                       collect (let* ((eta (sample (normal 0 1)))
+         (thetas (loop :for y :in ys
+                       :for s :in sigmas
+                       :collect (let* ((eta (sample (normal 0 1)))
                                       (th  (+ mu (* tau eta))))
                                  (observe (normal th s) y)
                                  th))))
@@ -125,9 +125,9 @@ not change the posterior."
 (defquery eight-schools-half-cauchy (ys sigmas &key (tau-scale 5d0))
   (let* ((mu     (sample (normal 0 50)))
          (tau    (sample (half-cauchy tau-scale)))
-         (thetas (loop for y in ys
-                       for s in sigmas
-                       collect (let* ((eta (sample (normal 0 1)))
+         (thetas (loop :for y :in ys
+                       :for s :in sigmas
+                       :collect (let* ((eta (sample (normal 0 1)))
                                       (th  (+ mu (* tau eta))))
                                  (observe (normal th s) y)
                                  th))))
@@ -189,7 +189,7 @@ average over theta_1)."
          (z (sample (normal 2.5d0 1.5d0)))
          (a (* (exp z) (%sigmoid x)))
          (b (* (exp z) (- 1d0 (%sigmoid x)))))
-    (loop for (y n) in pairs do (observe (beta-binomial n a b) y))
+    (loop :for (y n) :in pairs :do (observe (beta-binomial n a b) y))
     (destructuring-bind (y1 n1) (first pairs)
       (list (/ a (+ a b)) (+ a b) (/ (+ a y1) (+ a b n1))))))
 
@@ -197,14 +197,14 @@ average over theta_1)."
   "Posterior means of the three quantities returned by RAT-TUMORS-HIER, by
 brute-force summation over a grid of (x, z).  Used to check the sampler."
   (let ((points '()))
-    (loop for x from -6d0 to 4d0 by step
-          do (loop for z from -2d0 to 8d0 by step
-                   do (let* ((a (* (exp z) (%sigmoid x)))
+    (loop :for x :from -6d0 :to 4d0 :by step
+          :do (loop :for z :from -2d0 :to 8d0 :by step
+                   :do (let* ((a (* (exp z) (%sigmoid x)))
                              (b (* (exp z) (- 1d0 (%sigmoid x))))
                              (lp (+ (* -0.5d0 (expt (/ (+ x 2d0) 2d0) 2))
                                     (* -0.5d0 (expt (/ (- z 2.5d0) 1.5d0) 2))
-                                    (loop for (y n) in pairs
-                                          sum (%beta-binomial-log-pmf n a b y)))))
+                                    (loop :for (y n) :in pairs
+                                          :sum (%beta-binomial-log-pmf n a b y)))))
                         (push (list lp a b) points))))
     (let ((mx (reduce #'max points :key #'first))
           (total 0d0) (m-theta 0d0) (m-size 0d0) (m-theta1 0d0))
@@ -244,8 +244,8 @@ brute-force summation over a grid of (x, z).  Used to check the sampler."
 
 (defmethod log-pdf ((d normal-mixture-dist) y)
   (with-slots (weights means sd) d
-    (let* ((terms (loop for w in weights for m in means
-                        collect (+ (log w)
+    (let* ((terms (loop :for w :in weights :for m :in means
+                        :collect (+ (log w)
                                    (* -0.5d0 (expt (/ (- y m) sd) 2))
                                    (- (log sd))
                                    (* -0.5d0 (log (* 2d0 pi))))))
@@ -255,8 +255,8 @@ brute-force summation over a grid of (x, z).  Used to check the sampler."
 (defmethod draw ((d normal-mixture-dist))
   (with-slots (weights means sd) d
     (let ((u (random 1d0)) (acc 0d0))
-      (loop for w in weights for m in means
-            do (incf acc w)
+      (loop :for w :in weights :for m :in means
+            :do (incf acc w)
                (when (< u acc) (return-from draw (draw (normal m sd)))))
       (draw (normal (car (last means)) sd)))))
 
@@ -383,19 +383,19 @@ E[lambda2])."
          (v (coerce counts 'vector))
          (logs '()))
     (flet ((segment (from to)         ; log marginal likelihood without the y! terms
-             (let ((sum (loop for i from from below to sum (aref v i)))
+             (let ((sum (loop :for i :from from :below to :sum (aref v i)))
                    (len (- to from)))
                (values (- (+ (* a (log b)) (vipassana::log-gamma (+ a sum)))
                           (+ (vipassana::log-gamma a) (* (+ a sum) (log (+ b len)))))
                        (/ (+ a sum) (+ b len))))))
-      (loop for tau from 1 to n
-            do (multiple-value-bind (l1 r1) (segment 0 (1- tau))
+      (loop :for tau :from 1 :to n
+            :do (multiple-value-bind (l1 r1) (segment 0 (1- tau))
                  (multiple-value-bind (l2 r2) (segment (1- tau) n)
                    (push (list tau (+ l1 l2) r1 r2) logs)))))
     (let* ((mx (reduce #'max logs :key #'second))
            (ws (mapcar (lambda (e) (exp (- (second e) mx))) logs))
            (tot (reduce #'+ ws)))
-      (flet ((avg (f) (/ (loop for e in logs for w in ws sum (* w (funcall f e))) tot)))
+      (flet ((avg (f) (/ (loop :for e :in logs :for w :in ws :sum (* w (funcall f e))) tot)))
         (let* ((m (avg #'first)) (m2 (avg (lambda (e) (expt (first e) 2)))))
           (list m (sqrt (- m2 (* m m))) (avg #'third) (avg #'fourth)))))))
 
@@ -404,12 +404,12 @@ E[lambda2])."
 tau in {1 .. T} is the year index where rate shifts from lambda1 to lambda2.
 Returns (list tau lambda1 lambda2)."
   (let* ((n-years (length counts))
-         (tau     (sample (uniform-dist (loop for k from 1 to n-years collect k))))
+         (tau     (sample (uniform-dist (loop :for k :from 1 :to n-years :collect k))))
          (lambda1 (sample (gamma 2d0 0.5d0)))
          (lambda2 (sample (gamma 2d0 0.5d0))))
-    (loop for y in counts
-          for yr from 1
-          do (observe (poisson (if (< yr tau) lambda1 lambda2)) y))
+    (loop :for y :in counts
+          :for yr :from 1
+          :do (observe (poisson (if (< yr tau) lambda1 lambda2)) y))
     (list tau lambda1 lambda2)))
 
 ;;; ------------------------------------------------------------------
@@ -423,8 +423,8 @@ of NORMAL-UNKNOWN.  Returns a list of replicated datasets."
     (dolist (par draws (nreverse reps))
       (let ((mu (first par))
             (sigma (second par)))
-        (loop repeat draws-per-posterior
-              do (push (loop repeat n-obs collect (draw (normal mu sigma))) reps))))))
+        (loop :repeat draws-per-posterior
+              :do (push (loop :repeat n-obs :collect (draw (normal mu sigma))) reps))))))
 
 (defun bayesian-p-value (obs-data rep-datasets stat-fn)
   "Compute Bayesian posterior predictive p-value P(T(y_rep) >= T(y) | y) for

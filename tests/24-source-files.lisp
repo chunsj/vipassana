@@ -5,7 +5,7 @@
 (require :asdf)
 (defvar *fails* 0)
 (defun check (name ok &optional detail) (unless ok (incf *fails*)) (format t "~:[FAIL~;ok  ~] ~a~@[  ~a~]~%" ok name detail))
-(defun file-forms (path) (with-open-file (s path) (let ((*package* (make-package (gensym) :use '(:cl)))) (loop for f = (read s nil :eof) until (eq f :eof) collect f))))
+(defun file-forms (path) (with-open-file (s path) (let ((*package* (make-package (gensym) :use '(:cl)))) (loop :for f := (read s nil :eof) :until (eq f :eof) :collect f))))
 (defun asd-files ()
   (let ((found '()))
     (labels ((walk (x) (when (consp x)

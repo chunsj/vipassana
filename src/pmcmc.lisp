@@ -32,10 +32,10 @@ samples statistics)."
                    (when counting
                      (incf steps)
                      (incf accepts accept))))))
-        (loop repeat burn-in do (advance nil))
-        (let ((results (loop repeat samples
-                             do (loop repeat thin do (advance t))
-                             collect (particle-result current))))
+        (loop :repeat burn-in :do (advance nil))
+        (let ((results (loop :repeat samples
+                             :do (loop :repeat thin :do (advance t))
+                             :collect (particle-result current))))
           (values results
                   (list :acceptance (if (plusp steps) (/ accepts steps) 0d0))))))))
 
@@ -57,9 +57,9 @@ changed the sample."
                  (unless (equal (particle-choices new) (particle-choices reference))
                    (incf refreshed)))
                (setf reference new))))
-      (loop repeat burn-in do (sweep nil))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sweep t))
-                           collect (particle-result reference))))
+      (loop :repeat burn-in :do (sweep nil))
+      (let ((results (loop :repeat samples
+                           :do (loop :repeat thin :do (sweep t))
+                           :collect (particle-result reference))))
         (values results
                 (list :refresh-rate (if (plusp steps) (/ refreshed (dbl steps)) 0d0)))))))

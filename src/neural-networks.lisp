@@ -170,8 +170,8 @@ REDUCTION :SUM the sum."
         (unless (= (length labels) r) (error "$CROSS-ENTROPY: ~d labels for ~d rows" (length labels) r))
         (multiple-value-bind (ls p) (%rows-softmax xm r c)
           (declare (type %dvec p))
-          (let* ((total (- (loop for i below r
-                                 sum (let ((y (svref labels i)))
+          (let* ((total (- (loop :for i :below r
+                                 :sum (let ((y (svref labels i)))
                                        (unless (and (integerp y) (< -1 y c)) (error "$CROSS-ENTROPY: bad label ~s" y))
                                        (aref ls (+ (* i c) y))))))
                  (scale (if (eq reduction :mean) (/ 1d0 r) 1d0)))
@@ -269,7 +269,7 @@ Normal(0, 2/in) for :HE, biases zero."
         (destructuring-bind (in out act wo bo) (rest l)
           (declare (ignore act))
           (let ((sd (sqrt (/ 2d0 (ecase scheme (:glorot (+ in out)) (:he in))))))
-            (loop for k from wo below bo do (setf (aref p k) (* sd (standard-normal))))))))))
+            (loop :for k :from wo :below bo :do (setf (aref p k) (* sd (standard-normal))))))))))
 
 (defun %as-matrix (x)
   "X as a matrix of double-floats: a 2-d array, a list of rows, or a list of numbers (one column)."
@@ -279,7 +279,7 @@ Normal(0, 2/in) for :HE, biases zero."
                (dotimes (i (array-total-size x) a) (setf (row-major-aref a i) (float (row-major-aref x i) 1d0))))))
         ((and (listp x) (listp (first x)))
          (let* ((r (length x)) (c (length (first x))) (a (make-array (list r c) :element-type 'double-float)))
-           (loop for row in x for i from 0 do (loop for v in row for j from 0 do (setf (aref a i j) (float v 1d0))))
+           (loop :for row :in x :for i :from 0 :do (loop :for v :in row :for j :from 0 :do (setf (aref a i j) (float v 1d0))))
            a))
         ((and (vectorp x) (not (stringp x)))
          (let ((a (make-array (list (length x) 1) :element-type 'double-float)))
@@ -332,9 +332,9 @@ output the probability sigmoid(output) of class 1 (a matrix with one column)."
   "The most probable class of each row of X, a vector of integers."
   (let* ((p (network-predict-probabilities net params x)) (r (array-dimension p 0)) (c (array-dimension p 1)))
     (if (= c 1)
-        (coerce (loop for i below r collect (if (> (aref p i 0) 0.5d0) 1 0)) 'simple-vector)
-        (coerce (loop for i below r
-                      collect (let ((best 0)) (dotimes (j c best) (when (> (aref p i j) (aref p i best)) (setf best j)))))
+        (coerce (loop :for i :below r :collect (if (> (aref p i 0) 0.5d0) 1 0)) 'simple-vector)
+        (coerce (loop :for i :below r
+                      :collect (let ((best 0)) (dotimes (j c best) (when (> (aref p i j) (aref p i best)) (setf best j)))))
                 'simple-vector))))
 
 ;;; Losses.
@@ -388,7 +388,7 @@ if given, is the largest allowed Euclidean norm of the gradient."
          (m (optimizer-m opt)) (v (optimizer-v opt)))
     (declare (type %dvec g m v) (type double-float lr))
     (when clip
-      (let ((norm (sqrt (loop for e across g sum (* e e)))))
+      (let ((norm (sqrt (loop :for e :across g :sum (* e e)))))
         (when (> norm clip) (let ((s (/ clip norm))) (dotimes (i n) (setf (aref g i) (* s (aref g i))))))))
     (incf (optimizer-steps opt))
     (ecase (optimizer-kind opt)
@@ -415,17 +415,17 @@ if given, is the largest allowed Euclidean norm of the gradient."
 (defun %select-rows (a idx)
   (if (and (arrayp a) (= (array-rank a) 2))
       (let ((out (make-array (list (length idx) (array-dimension a 1)) :element-type 'double-float)))
-        (loop for i in idx for r from 0
-              do (dotimes (j (array-dimension a 1)) (setf (aref out r j) (aref a i j))))
+        (loop :for i :in idx :for r :from 0
+              :do (dotimes (j (array-dimension a 1)) (setf (aref out r j) (aref a i j))))
         out)
       (let ((out (make-array (length idx))))
-        (loop for i in idx for r from 0 do (setf (svref out r) (aref a i)))
+        (loop :for i :in idx :for r :from 0 :do (setf (svref out r) (aref a i)))
         out)))
 
 (defun %shuffle (list)
   (let ((v (coerce list 'simple-vector)))
-    (loop for i from (1- (length v)) downto 1
-          do (rotatef (svref v i) (svref v (random (1+ i)))))
+    (loop :for i :from (1- (length v)) :downto 1
+          :do (rotatef (svref v i) (svref v (random (1+ i)))))
     (coerce v 'list)))
 
 (defun fit-network (net x y &key params (loss :mse) (optimizer :adam) (lr 1d-2) (epochs 100) batch-size
@@ -452,10 +452,10 @@ HISTORY is a plist (:TRAIN losses :VALIDATION losses :BEST-EPOCH k)."
     (when (and validation (not (eq loss :mse))) (setf validation (list (first validation) (coerce (second validation) 'simple-vector))))
     (when (and validation (eq loss :mse)) (setf validation (list (first validation) (%as-matrix (second validation)))))
     (dotimes (epoch epochs)
-      (let ((order (if shuffle (%shuffle (loop for i below n collect i)) (loop for i below n collect i)))
+      (let ((order (if shuffle (%shuffle (loop :for i :below n :collect i)) (loop :for i :below n :collect i)))
             (total 0d0) (count 0))
-        (loop while order
-              do (let* ((idx (loop repeat bs while order collect (pop order)))
+        (loop :while order
+              :do (let* ((idx (loop :repeat bs :while order :collect (pop order)))
                         (xb (%select-rows xm idx)) (yb (%select-rows ys idx)))
                    (multiple-value-bind (g value) (network-gradient net params xb yb :loss loss :l2 l2 :training t)
                      (optimizer-step opt params g :clip clip)
@@ -511,8 +511,8 @@ samples of BNN-REGRESSION or BNN-CLASSIFICATION): a list of matrices, one per dr
 network outputs (TYPE :REGRESSION) or of the class probabilities (TYPE :CLASSIFICATION)."
   (let* ((k (network-param-count net)) (total (length samples)) (count (min count total))
          (xm (%as-matrix x)))
-    (loop for i below count
-          collect (let* ((s (elt samples (floor (* i total) count)))
+    (loop :for i :below count
+          :collect (let* ((s (elt samples (floor (* i total) count)))
                          (theta (%as-vector (subseq (coerce s 'vector) 0 k))))
                     (ecase type
                       (:regression (network-predict net theta xm))

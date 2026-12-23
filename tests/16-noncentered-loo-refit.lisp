@@ -51,7 +51,7 @@
       (declare (ignore smp))
       (setf st (nth-value 1 (doquery alg q '() :samples 20000 :burn-in 500 :pointwise t :omit 15)))
       (multiple-value-bind (ll s) (%pointwise-matrix st)
-        (let ((e (- (%logsumexp-seq (coerce (loop for i below s collect (aref ll i 15)) 'vector)) (log (dbl s)))))
+        (let ((e (- (%logsumexp-seq (coerce (loop :for i :below s :collect (aref ll i 15)) 'vector)) (log (dbl s)))))
           (check (format nil "~a/~a :omit 15 reproduces exact LOO term ~,3f (exact ~,3f)" q alg e (exact-loo 15))
                  (near e (exact-loo 15) 0.25d0)))))))
 ;; omitting nothing changes nothing; omitting a datum changes the posterior of mu
@@ -62,7 +62,7 @@
 (let* ((st (nth-value 1 (doquery :nuts 'loo-iid '() :samples 3000 :burn-in 500 :pointwise t)))
        (l (handler-bind ((warning #'muffle-warning)) (loo st)))
        (r (loo-refit l :nuts 'loo-iid '() :samples 20000 :burn-in 500 :threshold -100d0))
-       (ex (loop for j below 16 sum (exact-loo j))))
+       (ex (loop :for j :below 16 :sum (exact-loo j))))
   (check (format nil "loo-refit (all data refitted): ~,3f against exact ~,3f" (getf r :elpd-loo) ex)
          (near (getf r :elpd-loo) ex 0.1d0))
   (check "loo-refit reports refitted data and n-bad 0" (and (= (length (getf r :refit)) 16) (zerop (getf r :n-bad))))

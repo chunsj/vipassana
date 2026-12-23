@@ -17,7 +17,7 @@ with the sum truncated by Geyer's initial monotone sequence rule."
   (let* ((v (map '(simple-array double-float (*)) #'dbl xs))
          (n (length v))
          (m (/ (reduce #'+ v) n))
-         (c0 (/ (loop for x across v sum (expt (- x m) 2)) n)))
+         (c0 (/ (loop :for x :across v :sum (expt (- x m) 2)) n)))
     (declare (type (simple-array double-float (*)) v) (type fixnum n)
              (type double-float m c0))
     (if (zerop c0)
@@ -26,14 +26,14 @@ with the sum truncated by Geyer's initial monotone sequence rule."
                  (declare (type fixnum lag))
                  (let ((acc 0d0))
                    (declare (type double-float acc))
-                   (loop for i of-type fixnum from 0 below (- n lag)
-                         do (incf acc (* (- (aref v i) m) (- (aref v (+ i lag)) m))))
+                   (loop :for i :of-type fixnum :from 0 :below (- n lag)
+                         :do (incf acc (* (- (aref v i) m) (- (aref v (+ i lag)) m))))
                    (/ (/ acc n) c0))))
           (let ((sum 0d0) (previous nil))
-            (loop for k from 0
-                  for lag = (* 2 k)
-                  while (< (+ lag 1) (- n 1))
-                  do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
+            (loop :for k :from 0
+                  :for lag := (* 2 k)
+                  :while (< (+ lag 1) (- n 1))
+                  :do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
                        (when (<= pair 0) (return))
                        (when previous (setf pair (min pair previous)))
                        (setf previous pair)
@@ -44,8 +44,8 @@ with the sum truncated by Geyer's initial monotone sequence rule."
   "Alist (value . fraction), most frequent first."
   (let ((table (make-hash-table :test #'equal)) (n (length xs)))
     (dolist (x xs) (incf (gethash x table 0)))
-    (sort (loop for k being the hash-keys of table using (hash-value c)
-                collect (cons k (/ c n 1d0)))
+    (sort (loop :for k :being :the :hash-keys :of table :using (hash-value c)
+                :collect (cons k (/ c n 1d0)))
           #'> :key #'cdr)))
 
 ;;; ------------------------------------------------------------------
@@ -84,10 +84,10 @@ posterior density for a unimodal posterior), as (values lo hi)."
          (k (max 1 (ceiling (* mass n))))
          (best nil)
          (best-i 0))
-    (loop for i from 0 to (- n k)
-          for w = (- (aref v (+ i k -1)) (aref v i))
-          when (or (null best) (< w best))
-            do (setf best w best-i i))
+    (loop :for i :from 0 :to (- n k)
+          :for w := (- (aref v (+ i k -1)) (aref v i))
+          :when (or (null best) (< w best))
+            :do (setf best w best-i i))
     (values (aref v best-i) (aref v (+ best-i k -1)))))
 
 (defun dist-quantile (d p)
@@ -113,10 +113,10 @@ the 2m sequences as arrays of doubles (BDA3, section 11.4)."
          (half (floor n 2)))
     (when (< half 2)
       (error "Chains are too short to split: need at least 4 samples each."))
-    (loop for chain in chains
-          for v = (map '(simple-array double-float (*)) #'dbl chain)
-          collect (subseq v 0 half)
-          collect (subseq v (- n half) n))))
+    (loop :for chain :in chains
+          :for v := (map '(simple-array double-float (*)) #'dbl chain)
+          :collect (subseq v 0 half)
+          :collect (subseq v (- n half) n))))
 
 (defun sequence-moments (seqs)
   "Returns (values m n W B var+): within- and between-sequence variances and
@@ -158,15 +158,15 @@ variogram estimate of the autocorrelations and Geyer's truncation of the sum."
                      (dolist (s seqs)
                        (let ((s s))
                          (declare (type (simple-array double-float (*)) s))
-                         (loop for i of-type fixnum from lag below n
-                               do (let ((d (- (aref s i) (aref s (- i lag)))))
+                         (loop :for i :of-type fixnum :from lag :below n
+                               :do (let ((d (- (aref s i) (aref s (- i lag)))))
                                     (incf acc (* d d))))))
                      (- 1d0 (/ (/ acc (* m (- n lag))) (* 2 var+))))))
             (let ((sum 0d0) (previous nil))
-              (loop for k from 0
-                    for lag = (* 2 k)
-                    while (< (+ lag 1) n)
-                    do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
+              (loop :for k :from 0
+                    :for lag := (* 2 k)
+                    :while (< (+ lag 1) n)
+                    :do (let ((pair (+ (if (zerop lag) 1d0 (rho lag)) (rho (1+ lag)))))
                          (when (<= pair 0) (return))
                          (when previous (setf pair (min pair previous)))
                          (setf previous pair)
@@ -259,7 +259,7 @@ chain (a property list with :POINTWISE), a list of such lists, or the list of
 vectors itself."
   (cond ((and (consp source) (keywordp (first source))) (getf source :pointwise))
         ((and (consp source) (consp (first source)) (keywordp (first (first source))))
-         (loop for st in source append (getf st :pointwise)))
+         (loop :for st :in source :append (getf st :pointwise)))
         (t source)))
 
 (defun %pointwise-matrix (source)
@@ -296,7 +296,7 @@ statistics from DOQUERY-CHAINS, or a list of vectors).  Returns a property list:
   (multiple-value-bind (ll s n) (%pointwise-matrix source)
     (let ((elpd (make-array n)) (pw (make-array n)) (lppd-total 0d0))
       (dotimes (j n)
-        (let* ((col (loop for i below s collect (aref ll i j)))
+        (let* ((col (loop :for i :below s :collect (aref ll i j)))
                (lppd (- (%logsumexp-seq col) (log (dbl s))))
                (p (%variance col)))
           (incf lppd-total lppd)
@@ -322,7 +322,7 @@ NIL if the fit is impossible."
     (let ((bs (make-array m)) (ls (make-array m)))
       (dotimes (j m)
         (let* ((b (+ (/ (- 1d0 (sqrt (/ m (- (1+ j) 0.5d0)))) (* prior-bs xstar)) (/ 1d0 xmax)))
-               (k (/ (loop for xi across x sum (%log1p (- (* b xi)))) n))
+               (k (/ (loop :for xi :across x :sum (%log1p (- (* b xi)))) n))
                (ratio (and (/= k 0d0) (/ (- b) k))))
           (setf (aref bs j) b
                 (aref ls j) (if (and ratio (> ratio 0d0))
@@ -331,8 +331,8 @@ NIL if the fit is impossible."
       (let* ((lmax (reduce #'max ls))
              (ws (map 'vector (lambda (l) (exp (- l lmax))) ls))
              (tot (reduce #'+ ws))
-             (b (/ (loop for j below m sum (* (aref bs j) (aref ws j))) tot))
-             (k (/ (loop for xi across x sum (%log1p (- (* b xi)))) n)))
+             (b (/ (loop :for j :below m :sum (* (aref bs j) (aref ws j))) tot))
+             (k (/ (loop :for xi :across x :sum (%log1p (- (* b xi)))) n)))
         (when (or (zerop b) (/= k k)) (return-from %gpd-fit nil))
         (values (/ (+ (* k n) (* prior-k 0.5d0)) (+ n prior-k)) (/ (- k) b))))))
 
@@ -350,7 +350,7 @@ NIL if the fit is impossible."
          (tail (ceiling (min (* 0.2d0 s) (* 3d0 (sqrt s)))))
          (k most-positive-double-float))
     (when (>= tail 5)
-      (let* ((order (sort (coerce (loop for i below s collect i) 'vector) #'< :key (lambda (i) (aref lr i))))
+      (let* ((order (sort (coerce (loop :for i :below s :collect i) 'vector) #'< :key (lambda (i) (aref lr i))))
              (tail-ids (subseq order (- s tail)))
              (cutoff (aref lr (aref order (- s tail 1))))
              (excess (map 'vector (lambda (i) (- (exp (aref lr i)) (exp cutoff))) tail-ids)))
@@ -375,7 +375,7 @@ and :DRAWS."
   (multiple-value-bind (ll s n) (%pointwise-matrix source)
     (let ((elpd (make-array n)) (ks (make-array n)) (lppd-total 0d0))
       (dotimes (j n)
-        (let* ((col (coerce (loop for i below s collect (aref ll i j)) 'vector)))
+        (let* ((col (coerce (loop :for i :below s :collect (aref ll i j)) 'vector)))
           (incf lppd-total (- (%logsumexp-seq col) (log (dbl s))))
           (multiple-value-bind (lw k) (%psis-weights (map 'vector #'- col))
             (setf (aref ks j) k
@@ -395,7 +395,7 @@ likelihood of the datum over the draws, as an alist (index . elpd)."
   (let ((stats (nth-value 1 (apply #'doquery algorithm query args :omit omit-list :pointwise t keys))))
     (multiple-value-bind (ll s) (%pointwise-matrix stats)
       (mapcar (lambda (j)
-                (cons j (- (%logsumexp-seq (coerce (loop for i below s collect (aref ll i j)) 'vector))
+                (cons j (- (%logsumexp-seq (coerce (loop :for i :below s :collect (aref ll i j)) 'vector))
                            (log (dbl s)))))
               omit-list))))
 
@@ -431,7 +431,7 @@ or group."
          (elpd (copy-seq (getf loo-result :pointwise-elpd)))
          (n (getf loo-result :n))
          (opts (let ((o (copy-list keys))) (remf o :threshold) (remf o :groups) o))
-         (bad (loop for j below n when (> (aref ks j) thr) collect j))
+         (bad (loop :for j :below n :when (> (aref ks j) thr) :collect j))
          (units '()))
     (dolist (j bad)
       (let ((g (find j groups :test #'member)))
@@ -459,9 +459,9 @@ form of LOO: :ELPD-KFOLD, :ELPD-LOO (the same, so that ELPD-DIFFERENCE works),
                     (nth-value 2 (%pointwise-matrix st)))))
          (folds (or folds
                     (let ((k (min k n)))
-                      (loop for f below k
-                            collect (loop for j from (floor (* f n) k) below (floor (* (1+ f) n) k)
-                                          collect j)))))
+                      (loop :for f :below k
+                            :collect (loop :for j :from (floor (* f n) k) :below (floor (* (1+ f) n) k)
+                                          :collect j)))))
          (elpd (make-array n :initial-element nil)))
     (dolist (fold folds)
       (dolist (e (%refit-terms algorithm query args fold opts))

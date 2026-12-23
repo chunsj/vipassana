@@ -28,7 +28,7 @@
 (defun %tighten (a)
   "A fresh array like A, with element type DOUBLE-FLOAT when every element is one."
   (let ((n (array-total-size a)))
-    (if (loop for i below n always (typep (row-major-aref a i) 'double-float))
+    (if (loop :for i :below n :always (typep (row-major-aref a i) 'double-float))
         (let ((out (make-array (array-dimensions a) :element-type 'double-float)))
           (dotimes (i n out) (setf (row-major-aref out i) (row-major-aref a i))))
         a)))
@@ -396,7 +396,7 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
     (if (< x 0.5d0)
         (- (digamma (- 1d0 x)) (/ pi (tan (* pi x))))
         (let ((acc 0d0))
-          (loop while (< x 10d0) do (decf acc (/ 1d0 x)) (incf x 1d0))
+          (loop :while (< x 10d0) :do (decf acc (/ 1d0 x)) (incf x 1d0))
           (let* ((i (/ 1d0 x)) (i2 (* i i)))
             (+ acc (log x) (* -0.5d0 i)
                (* i2 (+ (/ -1d0 12)
@@ -456,9 +456,9 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
 (defmacro %define-comparison (name test doc)
   `(defun ,name (first &rest rest)
      ,doc
-     (loop for a = first then b
-           for b in rest
-           always (,test (realpart (%val a)) (realpart (%val b))))))
+     (loop :for a := first :then b
+           :for b :in rest
+           :always (,test (realpart (%val a)) (realpart (%val b))))))
 
 (%define-comparison $< < "True if the real parts of the arguments are strictly increasing.")
 (%define-comparison $> > "True if the real parts of the arguments are strictly decreasing.")
@@ -487,9 +487,9 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
   "A matrix from a list of rows, each a list of numbers."
   (let* ((r (length rows)) (c (length (first rows)))
          (m (make-array (list r c))))
-    (loop for row in rows for i from 0
-          do (unless (= (length row) c) (error "$MATRIX: rows of different lengths"))
-             (loop for x in row for j from 0 do (setf (aref m i j) (%float x))))
+    (loop :for row :in rows :for i :from 0
+          :do (unless (= (length row) c) (error "$MATRIX: rows of different lengths"))
+             (loop :for x :in row :for j :from 0 :do (setf (aref m i j) (%float x))))
     (%tighten m)))
 
 (defun $identity (n)
@@ -620,8 +620,8 @@ it as a run of probability zero."))
           (dotimes (j (1+ i))
             (let ((jo (* j n)) (s (aref ms (+ io j))) (s2 0d0) (k 0))
               (declare (type %dim jo k) (type double-float s s2))
-              (loop while (<= (+ k 2) j)
-                    do (decf s (* (aref ls (+ io k)) (aref ls (+ jo k))))
+              (loop :while (<= (+ k 2) j)
+                    :do (decf s (* (aref ls (+ io k)) (aref ls (+ jo k))))
                        (decf s2 (* (aref ls (+ io k 1)) (aref ls (+ jo k 1))))
                        (incf k 2))
               (when (< k j) (decf s (* (aref ls (+ io k)) (aref ls (+ jo k)))))
@@ -666,9 +666,9 @@ M (only the lower triangle is read).  Signals NOT-POSITIVE-DEFINITE if M is not 
 With $SOLVE-LOWER it solves (L L') x = b."
   (let* ((n (%square-size l "$SOLVE-LOWER-T")) (b (%to-vector b)) (x (make-array n)))
     (unless (= n (length b)) (error "$SOLVE-LOWER-T: matrix is ~d by ~d, vector length ~d" n n (length b)))
-    (loop for i from (1- n) downto 0
-          do (let ((s (aref b i)))
-               (loop for k from (1+ i) below n do (setf s (%sub2 s (%mul2 (aref l k i) (aref x k)))))
+    (loop :for i :from (1- n) :downto 0
+          :do (let ((s (aref b i)))
+               (loop :for k :from (1+ i) :below n :do (setf s (%sub2 s (%mul2 (aref l k i) (aref x k)))))
                (setf (aref x i) (%div2 s (aref l i i)))))
     (%tighten x)))
 

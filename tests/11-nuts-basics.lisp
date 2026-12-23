@@ -27,10 +27,10 @@
 (multiple-value-bind (ch st) (hmc 'priors '() :samples 5000 :burn-in 500)
   (let ((xs (flat ch)))
     (format t "acc ~,2f eps ~,3f L ~,1f div ~a~%" (getf (first st) :acceptance) (getf (first st) :step-size) (getf (first st) :leapfrog-steps) (getf (first st) :divergences))
-    (loop for (name i exact tol) in `(("normal mean" 0 1d0 .08) ("gamma(3,2) mean" 1 1.5d0 .04) ("beta(2,5) mean" 2 ,(/ 2d0 7) .01)
+    (loop :for (name i exact tol) :in `(("normal mean" 0 1d0 .08) ("gamma(3,2) mean" 1 1.5d0 .04) ("beta(2,5) mean" 2 ,(/ 2d0 7) .01)
                                       ("uniform(2,5) mean" 3 3.5d0 .03) ("half-normal(2) mean" 4 ,(* 2 (sqrt (/ 2 pi))) .05)
                                       ("exponential(4) mean" 5 .25d0 .01) ("lognormal(0,.5) mean" 6 ,(exp .125d0) .04))
-          do (let ((m (mean (comp xs i)))) (check (format nil "prior ~a" name) (near m exact tol) (format nil "~,4f vs ~,4f" m exact))))
+          :do (let ((m (mean (comp xs i)))) (check (format nil "prior ~a" name) (near m exact tol) (format nil "~,4f vs ~,4f" m exact))))
     (let ((v (variance (comp xs 2)))) (check "beta(2,5) variance" (near v (/ 10d0 (* 49 8)) .003) (format nil "~,4f" v)))
     (let ((v (variance (comp xs 3)))) (check "uniform(2,5) variance" (near v .75d0 .05) (format nil "~,4f" v)))))
 

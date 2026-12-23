@@ -51,7 +51,7 @@ orthogonal to all the other columns (so that U has orthonormal columns)."
                   (let ((d 0d0))
                     (dotimes (i m) (incf d (* (aref w i) (aref u i c))))
                     (dotimes (i m) (decf (aref w i) (* d (aref u i c))))))))
-            (let ((nrm (sqrt (loop for i below m sum (expt (aref w i) 2)))))
+            (let ((nrm (sqrt (loop :for i :below m :sum (expt (aref w i) 2)))))
               (dotimes (i m) (setf (aref u i k) (/ (aref w i) nrm))))
             (setf (aref valid k) t)))))
     u))
@@ -76,8 +76,8 @@ values.  Returns U (m x n), S (n, descending) and V (n x n) with A = U diag(S) V
     (dotimes (sweep 60)
       (let ((rotated nil))
         (dotimes (p (1- n))
-          (loop for q from (1+ p) below n
-                do (let ((alpha 0d0) (beta 0d0) (gamma 0d0))
+          (loop :for q :from (1+ p) :below n
+                :do (let ((alpha 0d0) (beta 0d0) (gamma 0d0))
                      (declare (type double-float alpha beta gamma))
                      (dotimes (i m)
                        (let ((x (aref wt p i)) (y (aref wt q i)))
@@ -99,15 +99,15 @@ values.  Returns U (m x n), S (n, descending) and V (n x n) with A = U diag(S) V
     (unless converged (error "SVD: no convergence in 60 sweeps"))
     (let* ((nrm (make-array n :element-type 'double-float))
            (order (progn (dotimes (j n)
-                           (setf (aref nrm j) (sqrt (loop for i below m sum (expt (aref wt j i) 2)))))
-                         (sort (loop for j below n collect j) #'> :key (lambda (j) (aref nrm j)))))
+                           (setf (aref nrm j) (sqrt (loop :for i :below m :sum (expt (aref wt j i) 2)))))
+                         (sort (loop :for j :below n :collect j) #'> :key (lambda (j) (aref nrm j)))))
            (smax (aref nrm (first order)))
            (u (make-array (list m n) :element-type 'double-float :initial-element 0d0))
            (s (make-array n :element-type 'double-float))
            (v (make-array (list n n) :element-type 'double-float))
            (valid (make-array n :initial-element nil)))
-      (loop for j in order for k from 0
-            do (setf (aref s k) (* scale (aref nrm j)))
+      (loop :for j :in order :for k :from 0
+            :do (setf (aref s k) (* scale (aref nrm j)))
                (dotimes (i n) (setf (aref v i k) (aref vt j i)))
                (when (> (aref nrm j) (* smax 1d-290))       ; a zero column has no direction
                  (setf (aref valid k) t)
@@ -154,11 +154,11 @@ column sum) or :INFINITY (the largest absolute row sum)."
   (let* ((m (%plain-matrix a "MATRIX-NORM"))
          (r (array-dimension m 0)) (c (array-dimension m 1)))
     (ecase kind
-      (:frobenius (sqrt (loop for i below (array-total-size m) sum (expt (row-major-aref m i) 2))))
+      (:frobenius (sqrt (loop :for i :below (array-total-size m) :sum (expt (row-major-aref m i) 2))))
       (:spectral (aref (nth-value 1 (svd m)) 0))
       (:nuclear (reduce #'+ (nth-value 1 (svd m))))
-      (:one (loop for j below c maximize (loop for i below r sum (abs (aref m i j)))))
-      (:infinity (loop for i below r maximize (loop for j below c sum (abs (aref m i j))))))))
+      (:one (loop :for j :below c :maximize (loop :for i :below r :sum (abs (aref m i j)))))
+      (:infinity (loop :for i :below r :maximize (loop :for j :below c :sum (abs (aref m i j))))))))
 
 (defun pinv (a &key tolerance)
   "The Moore-Penrose pseudo-inverse of A (n x m for an m x n matrix), V diag(1/S) U'
@@ -216,24 +216,24 @@ m x m and R is m x n.  The diagonal of R may be negative."
          (q (%plain-identity m))
          (w (make-array m :element-type 'double-float)))
     (dotimes (k (min n (1- m)))
-      (let ((normx (sqrt (loop for i from k below m sum (expt (aref r i k) 2)))))
+      (let ((normx (sqrt (loop :for i :from k :below m :sum (expt (aref r i k) 2)))))
         (when (> normx 0d0)
           (let ((alpha (if (>= (aref r k k) 0d0) (- normx) normx)))   ; avoids cancellation
-            (loop for i from k below m do (setf (aref w i) (aref r i k)))
+            (loop :for i :from k :below m :do (setf (aref w i) (aref r i k)))
             (decf (aref w k) alpha)
-            (let ((vv (loop for i from k below m sum (expt (aref w i) 2))))
+            (let ((vv (loop :for i :from k :below m :sum (expt (aref w i) 2))))
               (when (> vv 0d0)
-                (loop for j from k below n
-                      do (let ((d 0d0))
-                           (loop for i from k below m do (incf d (* (aref w i) (aref r i j))))
+                (loop :for j :from k :below n
+                      :do (let ((d 0d0))
+                           (loop :for i :from k :below m :do (incf d (* (aref w i) (aref r i j))))
                            (setf d (/ (* 2d0 d) vv))
-                           (loop for i from k below m do (decf (aref r i j) (* d (aref w i))))))
+                           (loop :for i :from k :below m :do (decf (aref r i j) (* d (aref w i))))))
                 (dotimes (i m)                                         ; Q <- Q H
                   (let ((d 0d0))
-                    (loop for l from k below m do (incf d (* (aref q i l) (aref w l))))
+                    (loop :for l :from k :below m :do (incf d (* (aref q i l) (aref w l))))
                     (setf d (/ (* 2d0 d) vv))
-                    (loop for l from k below m do (decf (aref q i l) (* d (aref w l))))))))))
-        (loop for i from (1+ k) below m do (setf (aref r i k) 0d0))))
+                    (loop :for l :from k :below m :do (decf (aref q i l) (* d (aref w l))))))))))
+        (loop :for i :from (1+ k) :below m :do (setf (aref r i k) 0d0))))
     (if (or full (> n m))                           ; wide: k = m, so Q and R are already thin
         (values q r)
         (let ((qq (make-array (list m n) :element-type 'double-float))
@@ -250,10 +250,10 @@ error if A is not symmetric."
   (let* ((a (%plain-matrix a "SYMMETRIC-EIGEN"))
          (n (array-dimension a 0)))
     (unless (= n (array-dimension a 1)) (error "SYMMETRIC-EIGEN needs a square matrix"))
-    (let ((mx (loop for i below (array-total-size a) maximize (abs (row-major-aref a i)))))
+    (let ((mx (loop :for i :below (array-total-size a) :maximize (abs (row-major-aref a i)))))
       (dotimes (i n)
-        (loop for j from (1+ i) below n
-              do (when (> (abs (- (aref a i j) (aref a j i))) (* 1d-8 (max 1d0 mx)))
+        (loop :for j :from (1+ i) :below n
+              :do (when (> (abs (- (aref a i j) (aref a j i))) (* 1d-8 (max 1d0 mx)))
                    (error "SYMMETRIC-EIGEN: the matrix is not symmetric"))
                  (let ((avg (* 0.5d0 (+ (aref a i j) (aref a j i)))))
                    (setf (aref a i j) avg (aref a j i) avg)))))
@@ -261,8 +261,8 @@ error if A is not symmetric."
       (dotimes (sweep 100)
         (let ((rotated nil))
           (dotimes (p (1- n))
-            (loop for q from (1+ p) below n
-                  do (let ((apq (aref a p q)))
+            (loop :for q :from (1+ p) :below n
+                  :do (let ((apq (aref a p q)))
                        (when (and (/= apq 0d0)
                                   (> (abs apq) (* 1d-16 (sqrt (* (abs (aref a p p)) (abs (aref a q q)))))))
                          (setf rotated t)
@@ -283,11 +283,11 @@ error if A is not symmetric."
                                (setf (aref v r p) (- (* c vrp) (* s vrq)) (aref v r q) (+ (* s vrp) (* c vrq))))))))))
           (unless rotated (setf converged t) (return))))
       (unless converged (error "SYMMETRIC-EIGEN: no convergence in 100 sweeps"))
-      (let* ((order (sort (loop for i below n collect i) #'> :key (lambda (i) (aref a i i))))
+      (let* ((order (sort (loop :for i :below n :collect i) #'> :key (lambda (i) (aref a i i))))
              (lam (make-array n :element-type 'double-float))
              (vec (make-array (list n n) :element-type 'double-float)))
-        (loop for j in order for k from 0
-              do (setf (aref lam k) (aref a j j))
+        (loop :for j :in order :for k :from 0
+              :do (setf (aref lam k) (aref a j j))
                  (dotimes (i n) (setf (aref vec i k) (aref v i j))))
         (values lam vec)))))
 
@@ -299,15 +299,15 @@ singular matrix gives (values 0 NIL).  Unlike $LOGDET, A need not be positive de
     (unless (= n (array-dimension w 1)) (error "SLOGDET needs a square matrix"))
     (dotimes (k n)
       (let ((p k))
-        (loop for i from (1+ k) below n when (> (abs (aref w i k)) (abs (aref w p k))) do (setf p i))
+        (loop :for i :from (1+ k) :below n :when (> (abs (aref w i k)) (abs (aref w p k))) :do (setf p i))
         (when (zerop (aref w p k)) (return-from slogdet (values 0 nil)))
         (unless (= p k) (dotimes (j n) (rotatef (aref w k j) (aref w p j))) (setf sign (- sign)))
         (let ((d (aref w k k)))
           (when (minusp d) (setf sign (- sign)))
           (incf logabs (log (abs d)))
-          (loop for i from (1+ k) below n
-                do (let ((f (/ (aref w i k) d)))
-                     (loop for j from k below n do (decf (aref w i j) (* f (aref w k j)))))))))
+          (loop :for i :from (1+ k) :below n
+                :do (let ((f (/ (aref w i k) d)))
+                     (loop :for j :from k :below n :do (decf (aref w i j) (* f (aref w k j)))))))))
     (values sign logabs)))
 
 (defun determinant (a)
@@ -327,11 +327,11 @@ NIL leaves the data uncentred (the mean is then zero)."
          (mean (make-array p :element-type 'double-float :initial-element 0d0)))
     (when (< n 2) (error "PCA needs at least two observations"))
     (when center
-      (dotimes (j p) (setf (aref mean j) (/ (loop for i below n sum (aref x i j)) n)))
+      (dotimes (j p) (setf (aref mean j) (/ (loop :for i :below n :sum (aref x i j)) n)))
       (dotimes (i n) (dotimes (j p) (decf (aref x i j) (aref mean j)))))
     (multiple-value-bind (u s v) (svd x)
       (let* ((kmax (length s)) (k (or components kmax))
-             (total (loop for q below kmax sum (expt (aref s q) 2)))
+             (total (loop :for q :below kmax :sum (expt (aref s q) 2)))
              (scores (make-array (list n k) :element-type 'double-float))
              (loadings (make-array (list p k) :element-type 'double-float))
              (variances (make-array k :element-type 'double-float))

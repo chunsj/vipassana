@@ -97,8 +97,8 @@ multiplier that :LMH adapts during burn-in.")
   "From a list of (value . weight); weights are normalised, zeros dropped."
   (let ((total (reduce #'+ alist :key #'cdr)))
     (make-instance 'categorical-dist
-                   :entries (loop for (v . w) in alist
-                                  unless (zerop w) collect (cons v (/ w total))))))
+                   :entries (loop :for (v . w) :in alist
+                                  :unless (zerop w) :collect (cons v (/ w total))))))
 
 (defun uniform-dist (xs)
   "Each element of XS (by position) equally likely."
@@ -344,7 +344,7 @@ multiplier that :LMH adapts during burn-in.")
   (make-instance 'binomial-dist :trials n :p p))
 
 (defmethod draw ((d binomial-dist))
-  (loop repeat (trials d) count (< (random 1d0) (p d))))
+  (loop :repeat (trials d) :count (< (random 1d0) (p d))))
 
 (defmethod density ((d binomial-dist) k)
   (if (and (integerp k) (<= 0 k (trials d)))
@@ -363,9 +363,9 @@ multiplier that :LMH adapts during burn-in.")
             (if (< k n) ($* (- n k) ($log1p ($- (dbl p)))) 0d0))))))
 
 (defmethod support ((d binomial-dist))
-  (loop for k from 0 to (trials d)
-        for q = (density d k)
-        when (> q 0) collect (cons k q)))
+  (loop :for k :from 0 :to (trials d)
+        :for q := (density d k)
+        :when (> q 0) :collect (cons k q)))
 
 (defmethod propose ((d binomial-dist) old scale)
   (declare (ignore scale))

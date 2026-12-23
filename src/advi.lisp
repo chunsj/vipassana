@@ -56,11 +56,11 @@ a trace), :LAYOUT, :REF, :GRADIENT, :LEARNING-RATE and :DIMENSION."
   (unless (member family '(:mean-field :full-rank))
     (error "ADVI: FAMILY must be :MEAN-FIELD or :FULL-RANK, not ~s" family))
   (let* ((full-rank (eq family :full-rank))
-         (current (loop repeat init-tries
-                        thereis (let ((tr (run-program thunk (make-hash-table :test #'equal)
+         (current (loop :repeat init-tries
+                        :thereis (let ((tr (run-program thunk (make-hash-table :test #'equal)
                                                        nil :prior 1d0)))
                                   (and tr (hmc-problem thunk tr) tr))
-                        finally (error "No initial trace with nonzero probability.")))
+                        :finally (error "No initial trace with nonzero probability.")))
          (ref (ptrace-sites current)))
     (when (hmc-discrete-addresses current)
       (error "ADVI needs a model whose sites are all continuous (found a discrete site); ~
@@ -83,7 +83,7 @@ use :NUTS, which updates discrete sites by Gibbs steps."))
                                               (and g (every #'%advi-finite-p g) g))
                                 (arithmetic-error () nil)))
                  (entropy (w) (+ (* 0.5d0 d (+ 1d0 (log (* 2 pi))))
-                                 (loop for i below d sum (aref w i))))
+                                 (loop :for i :below d :sum (aref w i))))
                  (elbo-of (th draws)
                    (let ((mu (mu-of th)) (w (w-of th)) (l (l-of th)) (sum 0d0) (cnt 0))
                      (dotimes (k draws)
@@ -96,13 +96,13 @@ use :NUTS, which updates discrete sites by Gibbs steps."))
                    ;; mode whatever the scale of the parameters.
                    (let ((z (copy-seq q0)) (lj (lj-at q0)) (step 1d0))
                      (when lj
-                       (loop repeat 100
-                             do (let* ((g (grad-at z))
+                       (loop :repeat 100
+                             :do (let* ((g (grad-at z))
                                        (norm (and g (sqrt (reduce #'+ g :key #'square)))))
                                   (unless (and norm (> norm 1d-8)) (return))
                                   (let ((moved nil))
-                                    (loop repeat 40
-                                          do (let* ((z2 (map 'simple-vector
+                                    (loop :repeat 40
+                                          :do (let* ((z2 (map 'simple-vector
                                                              (lambda (zi gi) (+ zi (* step (/ gi norm))))
                                                              z g))
                                                     (lj2 (lj-at z2)))
@@ -184,8 +184,8 @@ use :NUTS, which updates discrete sites by Gibbs steps."))
                      (let ((rate (or best-rate 0.05d0)) (cand (or best theta))
                            (cand-elbo best-elbo) (cand-trace '()))
                        (setf used-rate rate)
-                       (loop repeat 4
-                             do (setf trace '())
+                       (loop :repeat 4
+                             :do (setf trace '())
                                 (let* ((th (optimise (or best theta) rate
                                                      (max 1 (- iterations trial)) t))
                                        (e (elbo-of th 200)))
@@ -202,7 +202,7 @@ use :NUTS, which updates discrete sites by Gibbs steps."))
               (setf (aref sd i)
                     (sqrt (+ (square (exp (aref w i)))
                              (if full-rank
-                                 (loop for j below i sum (square (aref l (%advi-tri-index i j))))
+                                 (loop :for j :below i :sum (square (aref l (%advi-tri-index i j))))
                                  0d0)))))
             (list :mu mu :sd sd :elbo (and (plusp d) (elbo-of theta 200))
                   :elbo-trace (coerce (reverse trace) 'simple-vector)
@@ -215,14 +215,14 @@ use :NUTS, which updates discrete sites by Gibbs steps."))
                                   (t :custom))
                   :mean-trace (nth-value 1 (hmc-run thunk :final ref :u mu :layout layout))
                   :sampler (lambda ()
-                             (loop repeat 100
-                                   do (multiple-value-bind (lj tr)
+                             (loop :repeat 100
+                                   :do (multiple-value-bind (lj tr)
                                           (hmc-run thunk :final ref
                                                    :u (%advi-draw-z full-rank d mu w l
                                                                     (%advi-standard-normals d))
                                                    :layout layout)
                                         (when lj (return tr)))
-                                   finally (error "ADVI: could not draw a point inside the support."))))))))))
+                                   :finally (error "ADVI: could not draw a point inside the support."))))))))))
 
 (defun advi-query (thunk samples iterations elbo-samples family learning-rate init-tries
                    gradient-spec)
@@ -234,8 +234,8 @@ datum for every draw, as :POINTWISE."
   (let* ((fit (advi-fit thunk iterations elbo-samples family learning-rate init-tries
                         gradient-spec))
          (traces (if (zerop (getf fit :dimension))
-                     (loop repeat samples collect (getf fit :mean-trace))
-                     (loop repeat samples collect (funcall (getf fit :sampler))))))
+                     (loop :repeat samples :collect (getf fit :mean-trace))
+                     (loop :repeat samples :collect (funcall (getf fit :sampler))))))
     (values (mapcar #'ptrace-result traces)
             (append (list :elbo (getf fit :elbo) :elbo-trace (getf fit :elbo-trace)
                           :family family :mu (getf fit :mu) :sd (getf fit :sd)

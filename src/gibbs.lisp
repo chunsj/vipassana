@@ -119,31 +119,31 @@ discrete site with a finite support and, if CONJUGATE, of every continuous site
 whose full conditional is recognised as normal, gamma, inverse-gamma or beta
 (see CONJUGATE-SITE-STEP); the sites for which that does not apply get a
 Metropolis-Hastings step each."
-  (let ((current (loop repeat init-tries
-                       thereis (run-program thunk (make-hash-table :test #'equal) nil :prior 1d0)
-                       finally (error "No initial trace with nonzero probability.")))
+  (let ((current (loop :repeat init-tries
+                       :thereis (run-program thunk (make-hash-table :test #'equal) nil :prior 1d0)
+                       :finally (error "No initial trace with nonzero probability.")))
         (*conjugate-failures* (make-hash-table :test #'equal))
         (gibbs-updates 0) (conjugate-updates 0) (fallbacks 0) (pw '()))
     (flet ((sweep ()
              (let ((others 0))
-               (loop for addr in (hmc-discrete-addresses current)
-                     do (when (gethash addr (ptrace-sites current))
+               (loop :for addr :in (hmc-discrete-addresses current)
+                     :do (when (gethash addr (ptrace-sites current))
                           (let ((g (gibbs-site-step thunk current addr)))
                             (cond (g (setf current g) (incf gibbs-updates))
                                   (t (incf fallbacks) (incf others))))))
-               (loop for addr in (loop for a being the hash-keys of (ptrace-sites current)
-                                         using (hash-value st)
-                                       unless (site-discrete st) collect a)
-                     do (let ((g (and conjugate (gethash addr (ptrace-sites current))
+               (loop :for addr :in (loop :for a :being :the :hash-keys :of (ptrace-sites current)
+                                         :using (hash-value st)
+                                       :unless (site-discrete st) :collect a)
+                     :do (let ((g (and conjugate (gethash addr (ptrace-sites current))
                                       (conjugate-site-step thunk current addr))))
                           (cond (g (setf current g) (incf conjugate-updates))
                                 (t (incf others)))))
                (dotimes (i others)
                  (setf current (lmh-step thunk current rw-prob 1d0))))))
-      (loop repeat burn-in do (sweep))
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sweep))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+      (loop :repeat burn-in :do (sweep))
+      (let ((results (loop :repeat samples
+                           :do (loop :repeat thin :do (sweep))
+                           :collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
                                           (ptrace-result current)))))
         (values results
                 (append (list :gibbs-updates gibbs-updates :conjugate-updates conjugate-updates
@@ -156,11 +156,11 @@ Metropolis-Hastings step each."
 section.  DELTA is the target acceptance statistic of the step-size adaptation.
 START, if given, is (list TRACE INVERSE-MASS), as from ADVI-START."
   (let* ((current (or (first start)
-                      (loop repeat init-tries
-                        thereis (let ((tr (run-program thunk (make-hash-table :test #'equal)
+                      (loop :repeat init-tries
+                        :thereis (let ((tr (run-program thunk (make-hash-table :test #'equal)
                                                        nil :prior 1d0)))
                                   (and tr (hmc-problem thunk tr) tr))
-                        finally (error "No initial trace with nonzero probability."))))
+                        :finally (error "No initial trace with nonzero probability."))))
          (gradient (hmc-resolve-gradient gradient-spec thunk current))
          (q-init (hmc-problem thunk current))
          (d (length q-init))
@@ -231,9 +231,9 @@ START, if given, is (list TRACE INVERSE-MASS), as from ADVI-START."
       (when (and adapt (plusp d) (plusp burn-in))
         (setf eps (exp log-eps-bar)))
       (setf n-count 0 accept-sum 0d0 steps-sum 0 divergences 0)
-      (let ((results (loop repeat samples
-                           do (loop repeat thin do (sampling-step))
-                           collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
+      (let ((results (loop :repeat samples
+                           :do (loop :repeat thin :do (sampling-step))
+                           :collect (progn (when *collect-pointwise* (push (ptrace-pointwise current) pw))
                                           (ptrace-result current)))))
         (values results
                 (list :acceptance (if (plusp n-count) (/ accept-sum n-count) 0d0)

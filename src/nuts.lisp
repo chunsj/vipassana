@@ -164,8 +164,8 @@ used to find a starting step size."
 (Hoffman and Gelman 2014, Algorithm 4)."
   (let* ((eps 0.1d0)
          (a (if (> (hmc-trial-ratio thunk current eps inv-mass gradient) 0.5d0) 1 -1)))
-    (loop repeat 40
-          do (let ((r (hmc-trial-ratio thunk current eps inv-mass gradient)))
+    (loop :repeat 40
+          :do (let ((r (hmc-trial-ratio thunk current eps inv-mass gradient)))
                (unless (if (plusp a) (> r 0.5d0) (< r 0.5d0)) (return))
                (setf eps (if (plusp a) (* eps 2d0) (/ eps 2d0)))))
     (max 1d-6 (min 5d0 eps))))
@@ -175,22 +175,22 @@ used to find a starting step size."
   (when (>= burn-in 20)
     (let* ((init (floor (* 0.15d0 burn-in))) (term (floor (* 0.1d0 burn-in)))
            (limit (- burn-in term)) (w (max 10 (floor burn-in 40))) (pos init) (ends '()))
-      (loop while (< pos limit)
-            do (let ((end (+ pos w)))
+      (loop :while (< pos limit)
+            :do (let ((end (+ pos w)))
                  (when (> (+ end (* 2 w)) limit) (setf end limit))
                  (push end ends)
                  (setf pos end w (* 2 w))))
       (nreverse ends))))
 
 (defun hmc-discrete-addresses (trace)
-  (loop for a being the hash-keys of (ptrace-sites trace) using (hash-value s)
-        when (site-discrete s) collect a))
+  (loop :for a :being :the :hash-keys :of (ptrace-sites trace) :using (hash-value s)
+        :when (site-discrete s) :collect a))
 
 (defun %same-structure-p (a b)
   (let ((sa (ptrace-sites a)) (sb (ptrace-sites b)))
     (and (= (hash-table-count sa) (hash-table-count sb))
-         (loop for k being the hash-keys of sa using (hash-value s)
-               always (let ((o (gethash k sb))) (and o (eq (site-kind o) (site-kind s))))))))
+         (loop :for k :being :the :hash-keys :of sa :using (hash-value s)
+               :always (let ((o (gethash k sb))) (and o (eq (site-kind o) (site-kind s))))))))
 
 (defun gibbs-site-step (thunk current addr)
   "A Gibbs update of the discrete site ADDR of the trace CURRENT: its value is
@@ -217,7 +217,7 @@ exist), in which case the caller does a Metropolis-Hastings step instead."
           (let* ((m (reduce #'max candidates :key #'cdr))
                  (ws (mapcar (lambda (c) (exp (- (cdr c) m))) candidates))
                  (u (* (random 1d0) (reduce #'+ ws))))
-            (loop for c in candidates for w in ws
-                  do (decf u w)
+            (loop :for c :in candidates :for w :in ws
+                  :do (decf u w)
                      (when (<= u 0d0) (return-from gibbs-site-step (car c))))
             (car (first candidates))))))))

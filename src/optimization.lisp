@@ -17,11 +17,11 @@
                  (list x)
                  (string (error "~a: expected numbers, got ~s" who x))
                  (vector (coerce x 'list))
-                 (array (loop for i below (array-total-size x) collect (row-major-aref x i)))
+                 (array (loop :for i :below (array-total-size x) :collect (row-major-aref x i)))
                  (t (error "~a: expected a list or vector of numbers, got ~s" who x))))
          (out (make-array (length flat) :element-type 'double-float)))
-    (loop for v in flat for i from 0
-          do (unless (realp v) (error "~a: ~s is not a real number" who v))
+    (loop :for v :in flat :for i :from 0
+          :do (unless (realp v) (error "~a: ~s is not a real number" who v))
              (setf (aref out i) (coerce v 'double-float)))
     out))
 
@@ -86,8 +86,8 @@ Returns :OPTIMAL or :UNBOUNDED."
   (declare (type (simple-array double-float (* *)) tab) (type (simple-array double-float (*)) z)
            (type (simple-array fixnum (*)) basis) (type fixnum ncols allowed))
   (let ((m (array-dimension tab 0)) (tol 1d-9))
-    (loop repeat 200000
-          do (let ((enter (loop for j below allowed when (< (aref z j) (- tol)) return j)))
+    (loop :repeat 200000
+          :do (let ((enter (loop :for j :below allowed :when (< (aref z j) (- tol)) :return j)))
                (unless enter (return-from %simplex-run :optimal))
                (let ((row -1) (best 0d0))
                  (dotimes (i m)
@@ -109,8 +109,8 @@ Returns :OPTIMAL or :UNBOUNDED."
 parsed signs.  Returns (values X OBJECTIVE STATUS)."
   (let* ((n (length c))
          ;; each structural column k is  coef * x_j  (a free variable has two)
-         (cols (loop for j below n for s in signs
-                     append (ecase s
+         (cols (loop :for j :below n :for s :in signs
+                     :append (ecase s
                               (:> (list (cons j 1d0)))
                               (:< (list (cons j -1d0)))
                               (:= (list (cons j 1d0) (cons j -1d0))))))
@@ -124,14 +124,14 @@ parsed signs.  Returns (values X OBJECTIVE STATUS)."
          (na (count-if (lambda (o) (member o '(:> :=))) ops))
          (ncols (+ ny ns na))
          (real-cols (+ ny ns))
-         (bnorm (loop for r in rows sum (abs (third r))))
+         (bnorm (loop :for r :in rows :sum (abs (third r))))
          (tab (make-array (list m (1+ ncols)) :element-type 'double-float :initial-element 0d0))
          (basis (make-array m :element-type 'fixnum :initial-element 0))
          (slack ny) (art real-cols))
-    (loop for r in rows for op in ops for i from 0
-          do (let ((sg (if (< (third r) 0d0) -1d0 1d0)))
-               (loop for (j . coef) in cols for k from 0
-                     do (setf (aref tab i k) (* sg coef (aref (first r) j))))
+    (loop :for r :in rows :for op :in ops :for i :from 0
+          :do (let ((sg (if (< (third r) 0d0) -1d0 1d0)))
+               (loop :for (j . coef) :in cols :for k :from 0
+                     :do (setf (aref tab i k) (* sg coef (aref (first r) j))))
                (setf (aref tab i ncols) (* sg (third r)))
                (ecase op
                  (:< (setf (aref tab i slack) 1d0 (aref basis i) slack) (incf slack))
@@ -141,7 +141,7 @@ parsed signs.  Returns (values X OBJECTIVE STATUS)."
     ;; phase 1: minimise the sum of the artificial variables
     (when (plusp na)
       (let ((z (make-array (1+ ncols) :element-type 'double-float :initial-element 0d0)))
-        (loop for j from real-cols below ncols do (setf (aref z j) 1d0))
+        (loop :for j :from real-cols :below ncols :do (setf (aref z j) 1d0))
         (dotimes (i m)
           (when (>= (aref basis i) real-cols)
             (dotimes (j (1+ ncols)) (decf (aref z j) (aref tab i j)))))
@@ -160,8 +160,8 @@ parsed signs.  Returns (values X OBJECTIVE STATUS)."
     ;; phase 2: the real objective
     (let ((z (make-array (1+ ncols) :element-type 'double-float :initial-element 0d0))
           (cost (make-array ncols :element-type 'double-float :initial-element 0d0)))
-      (loop for (j . coef) in cols for k from 0
-            do (setf (aref cost k) (* (if maximize -1d0 1d0) coef (aref c j))))
+      (loop :for (j . coef) :in cols :for k :from 0
+            :do (setf (aref cost k) (* (if maximize -1d0 1d0) coef (aref c j))))
       (dotimes (j ncols) (setf (aref z j) (aref cost j)))
       (dotimes (i m)
         (let ((cb (aref cost (aref basis i))))
@@ -172,8 +172,8 @@ parsed signs.  Returns (values X OBJECTIVE STATUS)."
       (let ((y (make-array ncols :element-type 'double-float :initial-element 0d0))
             (x (make-array n :element-type 'double-float :initial-element 0d0)))
         (dotimes (i m) (setf (aref y (aref basis i)) (max 0d0 (aref tab i ncols))))
-        (loop for (j . coef) in cols for k from 0 do (incf (aref x j) (* coef (aref y k))))
-        (values x (loop for j below n sum (* (aref c j) (aref x j))) :optimal)))))
+        (loop :for (j . coef) :in cols :for k :from 0 :do (incf (aref x j) (* coef (aref y k))))
+        (values x (loop :for j :below n :sum (* (aref c j) (aref x j))) :optimal)))))
 
 (defun linear-program (c constraints &key (optimize :minimize) signs)
   "Solve the linear program  optimise c.x  subject to the CONSTRAINTS by the two-phase
@@ -198,10 +198,10 @@ x_i >= LOWER_i, x_i <= UPPER_i (each a number or a sequence of N numbers, NIL fo
 and sum x_i = SUM (NIL for none)."
   (let ((lo (and lower (%bound-vector lower n "BOX-CONSTRAINTS")))
         (hi (and upper (%bound-vector upper n "BOX-CONSTRAINTS"))))
-    (flet ((unit (i) (loop for j below n collect (if (= i j) 1d0 0d0))))
+    (flet ((unit (i) (loop :for j :below n :collect (if (= i j) 1d0 0d0))))
       (append (when sum (list (append (make-list n :initial-element 1d0) (list := sum))))
-              (when lo (loop for i below n collect (append (unit i) (list :> (aref lo i)))))
-              (when hi (loop for i below n collect (append (unit i) (list :< (aref hi i)))))))))
+              (when lo (loop :for i :below n :collect (append (unit i) (list :> (aref lo i)))))
+              (when hi (loop :for i :below n :collect (append (unit i) (list :< (aref hi i)))))))))
 
 (defun quadratic-program (q c constraints &key signs x0 (tolerance 1d-7) (max-iterations 20000))
   "Minimise  1/2 x'Qx + c'x  over the polytope given by the linear CONSTRAINTS (as in
@@ -242,17 +242,17 @@ Returns (values X OBJECTIVE GAP ITERATIONS)."
            (gap 0d0) (iter 0))
       (loop
         (dotimes (i n)
-          (setf (aref g i) (+ (aref c i) (loop for j below n sum (* (aref q i j) (aref x j))))))
+          (setf (aref g i) (+ (aref c i) (loop :for j :below n :sum (* (aref q i j) (aref x j))))))
         (multiple-value-bind (v obj status) (linear-program g constraints :signs signs)
           (declare (ignore obj))
           (unless (eq status :optimal)
             (error "QUADRATIC-PROGRAM: a linear subproblem is ~(~a~); the feasible set must be bounded and non-empty"
                    status))
-          (setf gap (loop for i below n sum (* (aref g i) (- (aref x i) (aref v i)))))
+          (setf gap (loop :for i :below n :sum (* (aref g i) (- (aref x i) (aref v i)))))
           (when (or (<= gap tolerance) (>= iter max-iterations)) (return))
-          (let* ((dqd (loop for i below n
-                            sum (* (- (aref v i) (aref x i))
-                                   (loop for j below n sum (* (aref q i j) (- (aref v j) (aref x j)))))))
+          (let* ((dqd (loop :for i :below n
+                            :sum (* (- (aref v i) (aref x i))
+                                   (loop :for j :below n :sum (* (aref q i j) (- (aref v j) (aref x j)))))))
                  (gamma (if (> dqd 0d0) (min 1d0 (/ gap dqd)) 1d0)))
             (dotimes (i n) (incf (aref x i) (* gamma (- (aref v i) (aref x i)))))
             (incf iter))))
@@ -260,8 +260,8 @@ Returns (values X OBJECTIVE GAP ITERATIONS)."
         (warn "QUADRATIC-PROGRAM: stopped after ~d iterations with duality gap ~,3e (tolerance ~,3e)"
               iter gap tolerance))
       (values x
-              (+ (loop for i below n sum (* (aref c i) (aref x i)))
-                 (* 0.5d0 (loop for i below n sum (* (aref x i) (loop for j below n sum (* (aref q i j) (aref x j)))))))
+              (+ (loop :for i :below n :sum (* (aref c i) (aref x i)))
+                 (* 0.5d0 (loop :for i :below n :sum (* (aref x i) (loop :for j :below n :sum (* (aref q i j) (aref x j)))))))
               gap iter))))
 
 (defun mean-variance-portfolio (mu cov &key target-return (lower 0) (upper 1) (sum 1) constraints
@@ -294,8 +294,8 @@ Returns (values WEIGHTS RETURN VARIANCE GAP)."
                            :signs free :tolerance tolerance :max-iterations max-iterations)
       (declare (ignore obj))
       (values w
-              (loop for i below n sum (* (aref mu i) (aref w i)))
-              (loop for i below n sum (* (aref w i) (loop for j below n sum (* (aref cov i j) (aref w j)))))
+              (loop :for i :below n :sum (* (aref mu i) (aref w i)))
+              (loop :for i :below n :sum (* (aref w i) (loop :for j :below n :sum (* (aref cov i j) (aref w j)))))
               gap))))
 
 ;;; The critical line algorithm (Markowitz) for  max  lambda mu.x - 1/2 x'Cx
@@ -317,23 +317,23 @@ at which the frontier reaches that portfolio; it stays there until the next lamb
 are overwritten; RHS comes back holding X, or NIL if M is singular."
   (declare (type (simple-array double-float (* *)) m rhs))
   (let* ((s (array-dimension m 0)) (k (array-dimension rhs 1))
-         (scale (max 1d-300 (loop for i below s maximize (loop for j below s maximize (abs (aref m i j)))))))
+         (scale (max 1d-300 (loop :for i :below s :maximize (loop :for j :below s :maximize (abs (aref m i j)))))))
     (dotimes (c s)
       (let ((p c))
-        (loop for i from (1+ c) below s when (> (abs (aref m i c)) (abs (aref m p c))) do (setf p i))
+        (loop :for i :from (1+ c) :below s :when (> (abs (aref m i c)) (abs (aref m p c))) :do (setf p i))
         (when (< (abs (aref m p c)) (* 1d-13 scale)) (return-from %dense-solve nil))
         (unless (= p c)
           (dotimes (j s) (rotatef (aref m c j) (aref m p j)))
           (dotimes (j k) (rotatef (aref rhs c j) (aref rhs p j))))
-        (loop for i from (1+ c) below s
-              do (let ((f (/ (aref m i c) (aref m c c))))
+        (loop :for i :from (1+ c) :below s
+              :do (let ((f (/ (aref m i c) (aref m c c))))
                    (unless (zerop f)
-                     (loop for j from c below s do (decf (aref m i j) (* f (aref m c j))))
+                     (loop :for j :from c :below s :do (decf (aref m i j) (* f (aref m c j))))
                      (dotimes (j k) (decf (aref rhs i j) (* f (aref rhs c j)))))))))
-    (loop for i from (1- s) downto 0
-          do (dotimes (j k)
+    (loop :for i :from (1- s) :downto 0
+          :do (dotimes (j k)
                (let ((sum (aref rhs i j)))
-                 (loop for q from (1+ i) below s do (decf sum (* (aref m i q) (aref rhs q j))))
+                 (loop :for q :from (1+ i) :below s :do (decf sum (* (aref m i q) (aref rhs q j))))
                  (setf (aref rhs i j) (/ sum (aref m i i))))))
     rhs))
 
@@ -358,7 +358,7 @@ returns (values ALPHA BETA), vectors of length n + m, or NIL if the system is si
             (setf (aref mat i i) 1d0 (aref rhs i 0) (aref kv i)))))
     (dotimes (r m)
       (setf (aref rhs (+ n r) 0)
-            (- (aref b r) (loop for i below n sum (* (aref a r i) (aref kv i))))))
+            (- (aref b r) (loop :for i :below n :sum (* (aref a r i) (aref kv i))))))
     (let ((sol (%dense-solve mat rhs)))
       (when sol
         (values (let ((v (make-array s :element-type 'double-float)))
@@ -368,8 +368,8 @@ returns (values ALPHA BETA), vectors of length n + m, or NIL if the system is si
 
 (defun %cla-p-times (c a v n m j)
   "Component J of  [C A'] v  for the vector V of length n + m."
-  (+ (loop for k below n sum (* (aref c j k) (aref v k)))
-     (loop for r below m sum (* (aref a r j) (aref v (+ n r))))))
+  (+ (loop :for k :below n :sum (* (aref c j k) (aref v k)))
+     (loop :for r :below m :sum (* (aref a r j) (aref v (+ n r))))))
 
 (defun %cla-start-valid-p (c a b mu state lb ub x0)
   "True if STATE is a valid starting basis at lambda = infinity for the corner X0: the free
@@ -378,11 +378,11 @@ multiplier of zero would mean another portfolio has the same, largest, return)."
   (let ((n (length mu)) (m (array-dimension a 0)))
     (multiple-value-bind (alpha beta) (%cla-system c a b mu state lb ub)
       (when alpha
-        (let ((tol 1d-7) (scale (max 1d0 (loop for i below n maximize (abs (aref mu i))))))
-          (and (loop for i below n always (< (abs (- (aref alpha i) (aref x0 i))) tol))
-               (loop for i below n always (or (/= (aref state i) 0) (< (abs (aref beta i)) tol)))
-               (loop for j below n
-                     always (let ((delta (- (%cla-p-times c a beta n m j) (aref mu j))))
+        (let ((tol 1d-7) (scale (max 1d0 (loop :for i :below n :maximize (abs (aref mu i))))))
+          (and (loop :for i :below n :always (< (abs (- (aref alpha i) (aref x0 i))) tol))
+               (loop :for i :below n :always (or (/= (aref state i) 0) (< (abs (aref beta i)) tol)))
+               (loop :for j :below n
+                     :always (let ((delta (- (%cla-p-times c a beta n m j) (aref mu j))))
                               (cond ((> (aref state j) 0) (< delta (- (* 1d-9 scale))))
                                     ((< (aref state j) 0) (> delta (* 1d-9 scale)))
                                     (t t))))))))))
@@ -415,7 +415,7 @@ FRONTIER-PORTFOLIOS, FRONTIER-RETURNS, FRONTIER-VARIANCES and FRONTIER-LAMBDAS."
          (tol 1d-9))
     (unless (and (= n (array-dimension c 0)) (= n (array-dimension c 1)) (= n (array-dimension a 1)) (= m (length b)))
       (error "CLA: MU has ~d entries, so COV must be ~d x ~d, A m x ~d and B of length m" n n n n))
-    (let ((cmax (max 1d0 (loop for i below (* n n) maximize (abs (row-major-aref c i))))))
+    (let ((cmax (max 1d0 (loop :for i :below (* n n) :maximize (abs (row-major-aref c i))))))
       (dotimes (i n)
         (dotimes (j i)
           (when (> (abs (- (aref c i j) (aref c j i))) (* 1d-8 cmax))
@@ -428,8 +428,8 @@ FRONTIER-PORTFOLIOS, FRONTIER-RETURNS, FRONTIER-VARIANCES and FRONTIER-LAMBDAS."
     ;; starting corner: the portfolio of largest return
     (let ((x0 (multiple-value-bind (x ret status)
                   (linear-program mu
-                                  (append (loop for r below m
-                                                collect (append (loop for j below n collect (aref a r j))
+                                  (append (loop :for r :below m
+                                                :collect (append (loop :for j :below n :collect (aref a r j))
                                                                 (list := (aref b r))))
                                           (box-constraints n :lower lb :upper ub))
                                   :optimize :maximize :signs (make-list n :initial-element :=))
@@ -448,7 +448,7 @@ FRONTIER-PORTFOLIOS, FRONTIER-RETURNS, FRONTIER-VARIANCES and FRONTIER-LAMBDAS."
       (let* ((free-now (count 0 state))
              (need (- m free-now)))
         (when (< need 0) (error "CLA: the starting portfolio has more free variables than constraints"))
-        (let ((candidates (sort (loop for i below n unless (or (zerop (aref state i)) (aref fixed i)) collect i)
+        (let ((candidates (sort (loop :for i :below n :unless (or (zerop (aref state i)) (aref fixed i)) :collect i)
                                 #'> :key (lambda (i) (aref mu i))))
               (trials 0))
           (labels ((attempt (cands k chosen)
@@ -468,7 +468,7 @@ FRONTIER-PORTFOLIOS, FRONTIER-RETURNS, FRONTIER-VARIANCES and FRONTIER-LAMBDAS."
       (let ((corners (list (copy-seq x0))) (lams (list most-positive-double-float))
             (lam-cur nil) (last nil) (iter 0)
             (btol 1d-9)
-            (dtol (* 1d-9 (max 1d0 (loop for i below n maximize (abs (aref mu i)))))))
+            (dtol (* 1d-9 (max 1d0 (loop :for i :below n :maximize (abs (aref mu i)))))))
         (loop
           (when (> (incf iter) (+ 1000 (* 100 n))) (error "CLA: too many iterations"))
           (multiple-value-bind (alpha beta) (%cla-system c a b mu state lb ub)
@@ -510,19 +510,19 @@ FRONTIER-PORTFOLIOS, FRONTIER-RETURNS, FRONTIER-VARIANCES and FRONTIER-LAMBDAS."
         ;; before them (the portfolio stays put while lambda falls from one to the other);
         ;; keep the first, the lambda at which the portfolio is reached
         (let ((keep-c (list (first corners))) (keep-l (list (first lams))))
-          (loop for x in (rest corners) for l in (rest lams)
-                do (unless (loop for i below n always (< (abs (- (aref x i) (aref (first keep-c) i))) 1d-10))
+          (loop :for x :in (rest corners) :for l :in (rest lams)
+                :do (unless (loop :for i :below n :always (< (abs (- (aref x i) (aref (first keep-c) i))) 1d-10))
                      (push x keep-c) (push l keep-l)))
           (setf corners (nreverse keep-c) lams (nreverse keep-l)))
         (let* ((k (length corners))
                (port (make-array (list k n) :element-type 'double-float))
                (rets (make-array k :element-type 'double-float))
                (vars (make-array k :element-type 'double-float)))
-          (loop for x in corners for r from 0
-                do (dotimes (i n) (setf (aref port r i) (aref x i)))
-                   (setf (aref rets r) (loop for i below n sum (* (aref mu i) (aref x i)))
-                         (aref vars r) (loop for i below n
-                                             sum (* (aref x i) (loop for j below n sum (* (aref c i j) (aref x j)))))))
+          (loop :for x :in corners :for r :from 0
+                :do (dotimes (i n) (setf (aref port r i) (aref x i)))
+                   (setf (aref rets r) (loop :for i :below n :sum (* (aref mu i) (aref x i)))
+                         (aref vars r) (loop :for i :below n
+                                             :sum (* (aref x i) (loop :for j :below n :sum (* (aref c i j) (aref x j)))))))
           (make-efficient-frontier :portfolios port :returns rets :variances vars
                                    :lambdas (coerce lams '(simple-array double-float (*)))
                                    :mu mu :covariance c))))))
@@ -542,14 +542,14 @@ The return must lie between that of the minimum-variance portfolio and the large
     (let ((r (max lo (min hi target-return))))
       (if (= k 1)
           (dotimes (i n) (setf (aref w i) (aref port 0 i)))
-          (let ((seg (or (loop for s from 0 below (1- k) when (>= r (aref rets (1+ s))) return s) (- k 2))))
+          (let ((seg (or (loop :for s :from 0 :below (1- k) :when (>= r (aref rets (1+ s))) :return s) (- k 2))))
             (let* ((r0 (aref rets seg)) (r1 (aref rets (1+ seg)))
                    (tt (if (= r0 r1) 0d0 (/ (- r r1) (- r0 r1)))))
               (dotimes (i n) (setf (aref w i) (+ (* tt (aref port seg i)) (* (- 1d0 tt) (aref port (1+ seg) i)))))))))
     (let ((c (frontier-covariance frontier)) (mu (frontier-mu frontier)))
       (values w
-              (loop for i below n sum (* (aref mu i) (aref w i)))
-              (loop for i below n sum (* (aref w i) (loop for j below n sum (* (aref c i j) (aref w j)))))))))
+              (loop :for i :below n :sum (* (aref mu i) (aref w i)))
+              (loop :for i :below n :sum (* (aref w i) (loop :for j :below n :sum (* (aref c i j) (aref w j)))))))))
 
 (defun mean-covariance (data &key (scale 1))
   "The sample mean vector and covariance matrix (divisor n - 1) of DATA, an n x p matrix with
@@ -559,10 +559,10 @@ returns into annual ones).  Returns (values MEAN COVARIANCE), ready for CLA."
          (mean (make-array p :element-type 'double-float))
          (cov (make-array (list p p) :element-type 'double-float)))
     (when (< n 2) (error "MEAN-COVARIANCE needs at least two observations"))
-    (dotimes (j p) (setf (aref mean j) (/ (loop for i below n sum (aref x i j)) n)))
+    (dotimes (j p) (setf (aref mean j) (/ (loop :for i :below n :sum (aref x i j)) n)))
     (dotimes (j p)
       (dotimes (k (1+ j))
-        (let ((s (/ (loop for i below n sum (* (- (aref x i j) (aref mean j)) (- (aref x i k) (aref mean k))))
+        (let ((s (/ (loop :for i :below n :sum (* (- (aref x i j) (aref mean j)) (- (aref x i k) (aref mean k))))
                     (- n 1d0))))
           (setf (aref cov j k) (* scale s) (aref cov k j) (* scale s)))))
     (dotimes (j p) (setf (aref mean j) (* scale (aref mean j))))

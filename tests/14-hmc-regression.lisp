@@ -37,7 +37,7 @@
   (let ((u (sample (iid (beta 2 2) 3))))
     (observe (normal ($matvec #2A((1d0 1d0 0d0) (0d0 1d0 1d0)) u) 0.2d0) #(0.9d0 1.0d0))
     ($aref u 1)))
-(defun mean-of (samples k) (/ (loop for v in samples sum (if (arrayp v) (aref v k) v)) (length samples)))
+(defun mean-of (samples k) (/ (loop :for v :in samples :sum (if (arrayp v) (aref v k) v)) (length samples)))
 (defun run (alg q &rest keys)
   (multiple-value-bind (smp st) (apply #'doquery alg q nil :samples 2000 :burn-in 800 keys) (values smp st)))
 ;; exact posterior of beta with known sigma
@@ -48,7 +48,7 @@
       (multiple-value-bind (smp st) (run alg q)
         (check (format nil "~a ~a: engine ~a" alg q (getf st :gradient)) (eq (getf st :gradient) :vector-reverse-mode))
         (check (format nil "~a ~a: posterior mean" alg q)
-               (loop for k below *p* always (< (abs (- (mean-of smp k) (aref mean k))) 0.03d0)))))))
+               (loop :for k :below *p* :always (< (abs (- (mean-of smp k) (aref mean k))) 0.03d0)))))))
 ;; fallbacks and other transforms
 (multiple-value-bind (smp st) (run :nuts 'reg-aref)
   (declare (ignorable smp))

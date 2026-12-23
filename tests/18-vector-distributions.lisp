@@ -40,7 +40,7 @@
     (observe (poisson ($exp th)) y)
     (observe (flip th) ($* 0d0 y))
     ($aref om 0)))
-(let* ((m 9) (g (coerce (loop for i below m collect (mod i 3)) (quote (simple-array fixnum (*))))) (y (make-array m :element-type 'double-float))
+(let* ((m 9) (g (coerce (loop :for i :below m :collect (mod i 3)) (quote (simple-array fixnum (*))))) (y (make-array m :element-type 'double-float))
        (n (make-array m :element-type 'double-float :initial-element 12d0)))
   (dotimes (i m) (setf (aref y i) (float (+ 2 (mod (* i 5) 7)) 1d0)))
   (multiple-value-bind (s st) (doquery :nuts 'gq (list y n g) :samples 40 :burn-in 40 :gradient :vector-reverse-mode)

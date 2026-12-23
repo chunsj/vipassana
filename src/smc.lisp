@@ -62,8 +62,8 @@ observation (or :DEAD), or :FINISHED."
          (chosen '()))
     (dotimes (j n)
       (let ((target (+ u (/ j (dbl n)))))
-        (loop while (and (< cumulative target) (< i (1- n)))
-              do (incf i)
+        (loop :while (and (< cumulative target) (< i (1- n)))
+              :do (incf i)
                  (incf cumulative (particle-weight (aref ps i))))
         (push (aref ps i) chosen)))
     (mapcar (lambda (p)
@@ -92,8 +92,8 @@ has just reached and renormalise.  Returns the log of the mean incremental
 weight, the evidence increment."
   (let* ((lps (mapcar (lambda (o) (let ((inc (third o))) (if (eq inc :dead) nil inc)))
                       outcomes))
-         (live (loop for p in advanced for lp in lps
-                     when (and lp (plusp (particle-weight p))) collect lp)))
+         (live (loop :for p :in advanced :for lp :in lps
+                     :when (and lp (plusp (particle-weight p))) :collect lp)))
     (when (null live)
       (error "Every particle has probability zero after an OBSERVE."))
     (let* ((m (reduce #'max live))
@@ -103,8 +103,8 @@ weight, the evidence increment."
                               0d0))
                         advanced lps))
            (sum (reduce #'+ raw)))
-      (loop for p in advanced for r in raw
-            do (setf (particle-weight p) (/ r sum)))
+      (loop :for p :in advanced :for r :in raw
+            :do (setf (particle-weight p) (/ r sum)))
       (+ m (log sum)))))
 
 (defun conditional-resample (particles)
@@ -118,8 +118,8 @@ reference particle, is kept; the other N-1 slots are drawn by weight from all N.
                                               :passed (particle-passed p)
                                               :weight (/ 1d0 n))))
       (cons (copy (aref ps 0))
-            (loop repeat (1- n)
-                  collect (let ((u (* (random 1d0) (aref cumulative (1- n)))))
+            (loop :repeat (1- n)
+                  :collect (let ((u (* (random 1d0) (aref cumulative (1- n)))))
                             (copy (aref ps (or (position-if (lambda (c) (< u c))
                                                             cumulative)
                                                (1- n))))))))))
@@ -139,13 +139,13 @@ survives every resampling.  There is no resampling after the last observation.
 Returns (values finished-particles log-evidence)."
   (let* ((k (count-observes thunk))
          (full (and reference (particle-choices reference)))
-         (particles (loop repeat n
-                          collect (make-instance 'particle :choices '() :passed 0
+         (particles (loop :repeat n
+                          :collect (make-instance 'particle :choices '() :passed 0
                                                            :weight (/ 1d0 n))))
          (log-z 0d0))
     (flet ((advance-all (ps)
-             (loop for p in ps for i from 0
-                   collect (multiple-value-list
+             (loop :for p :in ps :for i :from 0
+                   :collect (multiple-value-list
                             (advance-particle
                              thunk (if (and reference (= i 0)) (with-choices p full) p))))))
       (dotimes (stage k)
@@ -168,7 +168,7 @@ Returns (values finished-particles log-evidence)."
           (unless (every (lambda (o) (or (eq (second o) :finished) (dead-p o))) outcomes)
             (error "Particles disagree on the number of OBSERVE calls."))
           (let ((finished (mapcar #'first outcomes)))
-            (loop for o in outcomes for p in finished when (dead-p o) do (setf (particle-weight p) 0d0))
+            (loop :for o :in outcomes :for p :in finished :when (dead-p o) :do (setf (particle-weight p) 0d0))
             (let ((total (reduce #'+ finished :key #'particle-weight)))
               (unless (plusp total) (error "Every particle has probability zero after an OBSERVE."))
               (unless (= total 1d0)
@@ -210,8 +210,8 @@ Returns (values finished-particles log-evidence)."
   (let ((u (/ (random 1d0) n)) (c (aref weights 0)) (i 0) (out '()))
     (dotimes (j n)
       (let ((target (+ u (/ (dbl j) n))))
-        (loop while (and (> target c) (< i (1- (length weights))))
-              do (incf i) (incf c (aref weights i)))
+        (loop :while (and (> target c) (< i (1- (length weights))))
+              :do (incf i) (incf c (aref weights i)))
         (push i out)))
     (nreverse out)))
 
@@ -247,9 +247,9 @@ diagonal mass matrix is the variance of the population in the unconstrained
 coordinates; the step size is found by trial from the first particle and
 multiplied by EPS-SCALE.  Discrete sites get their usual updates.  Returns
 (values total-acceptance-statistic number-of-transitions)."
-  (let* ((qs (loop for p across particles
-                   for q = (hmc-problem thunk p)
-                   when q collect q))
+  (let* ((qs (loop :for p :across particles
+                   :for q := (hmc-problem thunk p)
+                   :when q :collect q))
          (d (if qs (length (first qs)) 0))
          (qs (remove-if-not (lambda (q) (= (length q) d)) qs))
          (inv-mass (make-array d :initial-element 1d0))
@@ -286,16 +286,16 @@ the continuous sites by Hamiltonian transitions on the tempered density, with
 a diagonal mass matrix from the population and a step size set at each stage,
 and the discrete sites as in HMC-QUERY."
   (let* ((particles
-           (coerce (loop repeat n
-                         collect (loop repeat init-tries
-                                       thereis (run-program thunk (make-hash-table :test #'equal)
+           (coerce (loop :repeat n
+                         :collect (loop :repeat init-tries
+                                       :thereis (run-program thunk (make-hash-table :test #'equal)
                                                             nil :prior 1d0)
-                                       finally (error "No initial trace with nonzero probability.")))
+                                       :finally (error "No initial trace with nonzero probability.")))
                    'vector))
          (beta 0d0) (log-z 0d0) (betas '()) (log-scale 0d0)
          (acc-sum 0d0) (acc-n 0) (hmc-gradient nil) (eps-scale 1d0))
-    (loop while (< beta 1d0)
-          do (let* ((lls (map 'list #'ptrace-log-lik particles))
+    (loop :while (< beta 1d0)
+          :do (let* ((lls (map 'list #'ptrace-log-lik particles))
                     (room (- 1d0 beta))
                     (delta (%tsmc-next-delta lls room n ess-target))
                     (logw (map 'vector (lambda (l) (* delta l)) lls))

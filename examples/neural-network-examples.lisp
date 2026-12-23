@@ -61,7 +61,7 @@
 (defun %as-vector (x) (vipassana::%as-vector x))
 (defun %mean (xs) (/ (reduce #'+ xs) (length xs)))
 (defun %sd (xs) (let ((m (%mean xs))) (sqrt (/ (reduce #'+ (mapcar (lambda (x) (expt (- x m) 2)) xs)) (max 1 (1- (length xs)))))))
-(defun %rmse (a b) (sqrt (/ (loop for x in a for y in b sum (expt (- x y) 2)) (length a))))
+(defun %rmse (a b) (sqrt (/ (loop :for x :in a :for y :in b :sum (expt (- x y) 2)) (length a))))
 
 (defun %moons (n noise)
   "N points of the two-moons problem (class 0 above, class 1 below) with Gaussian noise of sd NOISE;
@@ -77,7 +77,7 @@ returns (values ROWS LABELS)."
     (values (nreverse rows) (nreverse labels))))
 
 (defun %accuracy (predicted labels)
-  (/ (loop for p across predicted for l in labels count (= p l)) (length labels) 1d0))
+  (/ (loop :for p :across predicted :for l :in labels :count (= p l)) (length labels) 1d0))
 
 (defun %entropy (p) (if (or (<= p 1d-12) (>= p (- 1d0 1d-12))) 0d0 (- (+ (* p (log p)) (* (- 1d0 p) (log (- 1d0 p)))))))
 
@@ -98,7 +98,7 @@ returns (values ROWS LABELS)."
         (format t "  loss: first epoch ~,4f, last epoch ~,6f~%" (first (getf history :train)) (car (last (getf history :train))))
         (%check "all four points are classified correctly" (equalp (network-classify net params x) (vector 0 1 1 0)))
         (%check "and with confidence (probabilities within 0.05 of 0 or 1)"
-                (loop for i below 4 always (or (< (aref p i 0) 0.05d0) (> (aref p i 0) 0.95d0))))
+                (loop :for i :below 4 :always (or (< (aref p i 0) 0.05d0) (> (aref p i 0) 0.95d0))))
         params))))
 
 ;;; ------------------------------------------------------------------
@@ -107,16 +107,16 @@ returns (values ROWS LABELS)."
 (defun ex02-regression ()
   (%seed 2)
   (%banner "2. Regression: y = sin(2x) + noise (sd 0.15)")
-  (let* ((n 120) (xs (loop for i below n collect (list (- (* 4d0 (random 1d0)) 2d0))))
+  (let* ((n 120) (xs (loop :for i :below n :collect (list (- (* 4d0 (random 1d0)) 2d0))))
          (ys (mapcar (lambda (r) (+ (sin (* 2 (first r))) (* 0.15d0 (%randn)))) xs))
-         (grid (loop for i from 0 to 80 collect (list (- (* 4d0 (/ i 80d0)) 2d0))))
+         (grid (loop :for i :from 0 :to 80 :collect (list (- (* 4d0 (/ i 80d0)) 2d0))))
          (truth (mapcar (lambda (r) (sin (* 2 (first r)))) grid))
          (net (make-network 1 (dense 16 :tanh) (dense 16 :tanh) (dense 1)))
          (line (make-network 1 (dense 1))))
     (let ((p (fit-network net xs ys :lr 0.01d0 :epochs 600 :batch-size 32))
           (pl (fit-network line xs ys :lr 0.05d0 :epochs 300)))
-      (let* ((fit (loop for i below (length grid) collect (aref (network-predict net p grid) i 0)))
-             (fit-line (loop for i below (length grid) collect (aref (network-predict line pl grid) i 0)))
+      (let* ((fit (loop :for i :below (length grid) :collect (aref (network-predict net p grid) i 0)))
+             (fit-line (loop :for i :below (length grid) :collect (aref (network-predict line pl grid) i 0)))
              (e-net (%rmse fit truth)) (e-line (%rmse fit-line truth)))
         (format t "  ~a:  RMSE to the true curve ~,3f~%  ~a:  RMSE ~,3f~%" net e-net line e-line)
         (%check "the network follows the true curve to within 0.15 (the noise sd)" (< e-net 0.15d0))
@@ -138,10 +138,10 @@ returns (values ROWS LABELS)."
             (format t "  ~a, cross-entropy ~,4f -> ~,4f~%" net (first (getf history :train)) (car (last (getf history :train))))
             (format t "  accuracy: training ~,3f, test ~,3f~%" train test)
             (format t "~%  class 1 probability on a grid (x from -1.5 to 2.5, y from 1.5 down to -1.2):~%")
-            (loop for y from 1.5d0 downto -1.2d0 by 0.15d0
-                  do (format t "    ~{~a~}~%"
-                             (loop for x from -1.5d0 to 2.5d0 by 0.075d0
-                                   collect (let ((pr (aref (network-predict-probabilities net p (list (list x y))) 0 1)))
+            (loop :for y :from 1.5d0 :downto -1.2d0 :by 0.15d0
+                  :do (format t "    ~{~a~}~%"
+                             (loop :for x :from -1.5d0 :to 2.5d0 :by 0.075d0
+                                   :collect (let ((pr (aref (network-predict-probabilities net p (list (list x y))) 0 1)))
                                              (cond ((< pr 0.1d0) " ") ((< pr 0.4d0) ".") ((< pr 0.6d0) "+") ((< pr 0.9d0) "o") (t "#"))))))
             (%check "the test accuracy is above 95%" (> test 0.95d0))
             p))))))
@@ -153,12 +153,12 @@ returns (values ROWS LABELS)."
 (defun ex04-regularization ()
   (%seed 4)
   (%banner "4. Regularization: 20 points, a network with 2,700 parameters")
-  (flet ((data (n) (let* ((xs (loop repeat n collect (list (- (* 6d0 (random 1d0)) 3d0))))
+  (flet ((data (n) (let* ((xs (loop :repeat n :collect (list (- (* 6d0 (random 1d0)) 3d0))))
                           (ys (mapcar (lambda (r) (+ (sin (first r)) (* 0.3d0 (%randn)))) xs)))
                      (values xs ys))))
     (multiple-value-bind (xs ys) (data 20)
       (multiple-value-bind (vx vy) (data 40)
-        (let* ((grid (loop for i from 0 to 120 collect (list (- (* 6d0 (/ i 120d0)) 3d0))))
+        (let* ((grid (loop :for i :from 0 :to 120 :collect (list (- (* 6d0 (/ i 120d0)) 3d0))))
                (truth (mapcar (lambda (r) (sin (first r))) grid))
                (net (make-network 1 (dense 50 :tanh) (dense 50 :tanh) (dense 1)))
                (net-dropout (make-network 1 (dense 50 :tanh) (dropout 0.3d0) (dense 50 :tanh) (dropout 0.3d0) (dense 1)))
@@ -166,7 +166,7 @@ returns (values ROWS LABELS)."
                (results '()))
           (flet ((run (label which &rest args)
                    (let* ((p (apply #'fit-network which xs ys :params (copy-seq start) :lr 0.005d0 :shuffle nil args))
-                          (fit (loop for i below (length grid) collect (aref (network-predict which p grid) i 0)))
+                          (fit (loop :for i :below (length grid) :collect (aref (network-predict which p grid) i 0)))
                           (train (%dv (network-loss which p xs (%as-matrix ys)))))
                      (format t "  ~32a training MSE ~,4f   RMSE to the true curve ~,3f~%" label train (%rmse fit truth))
                      (push (list label train (%rmse fit truth)) results))))
@@ -190,7 +190,7 @@ returns (values ROWS LABELS)."
 (defun ex05-custom-loss ()
   (%seed 5)
   (%banner "5. A custom loss: heteroscedastic regression, y ~ Normal(f(x), g(x)), noise sd = 0.1 + 0.3 x on [0, 2]")
-  (let* ((n 300) (xs (loop repeat n collect (list (* 2d0 (random 1d0)))))
+  (let* ((n 300) (xs (loop :repeat n :collect (list (* 2d0 (random 1d0)))))
          (ys (mapcar (lambda (r) (+ (* 1.5d0 (first r)) (* (+ 0.1d0 (* 0.3d0 (first r))) (%randn)))) xs))
          (xm (%as-matrix xs)) (ym (%as-vector ys))
          (mean-net (make-network 1 (dense 6 :tanh) (dense 1)))
@@ -219,7 +219,7 @@ returns (values ROWS LABELS)."
             (format t "  ~4,2f ~10,3f ~13,3f ~10,3f ~11,3f~%" x (* 1.5d0 x) (mean-at x) (+ 0.1d0 (* 0.3d0 x)) (sd-at x)))
           (%check "the fitted sd grows with x: it is at least twice as large at 1.75 as at 0.25" (> (sd-at 1.75d0) (* 2 (sd-at 0.25d0))))
           (%check "the fitted sd at 1.75 is within 40% of the true 0.625" (%near (sd-at 1.75d0) 0.625d0 0.25d0))
-          (%check "the fitted mean follows 1.5 x (within 0.15)" (loop for x in '(0.25d0 0.75d0 1.25d0 1.75d0) always (%near (mean-at x) (* 1.5d0 x) 0.15d0)))
+          (%check "the fitted mean follows 1.5 x (within 0.15)" (loop :for x :in '(0.25d0 0.75d0 1.25d0 1.75d0) :always (%near (mean-at x) (* 1.5d0 x) 0.15d0)))
           params)))))
 
 ;;; ------------------------------------------------------------------
@@ -228,8 +228,8 @@ returns (values ROWS LABELS)."
 ;;;    posterior of the function should be most uncertain there (and outside [-3, 3]).
 
 (defun %gap-data ()
-  (let* ((xs (append (loop repeat 15 collect (list (- (+ 1d0 (* 2d0 (random 1d0))))))
-                     (loop repeat 15 collect (list (+ 1d0 (* 2d0 (random 1d0)))))))
+  (let* ((xs (append (loop :repeat 15 :collect (list (- (+ 1d0 (* 2d0 (random 1d0))))))
+                     (loop :repeat 15 :collect (list (+ 1d0 (* 2d0 (random 1d0)))))))
          (ys (mapcar (lambda (r) (+ (sin (first r)) (* 0.15d0 (%randn)))) xs)))
     (values xs ys)))
 
@@ -244,15 +244,15 @@ returns (values ROWS LABELS)."
                                                            :chains 3 :samples samples :burn-in 400)
         (let* ((all (apply #'append chains))
                (draws (bnn-predict net all grid :count 400))
-               (preds (mapcar (lambda (d) (loop for i below (length grid) collect (aref d i 0))) draws)))
+               (preds (mapcar (lambda (d) (loop :for i :below (length grid) :collect (aref d i 0))) draws)))
           (multiple-value-bind (mean sd) (bnn-summary draws)
             (format t "~%    x     true sin(x)   posterior mean   posterior sd of the function~%")
-            (loop for g in grid for i from 0
-                  do (format t "  ~5,1f ~11,3f ~15,3f ~16,3f~%" (first g) (sin (first g)) (aref mean i 0) (aref sd i 0)))
+            (loop :for g :in grid :for i :from 0
+                  :do (format t "  ~5,1f ~11,3f ~15,3f ~16,3f~%" (first g) (sin (first g)) (aref mean i 0) (aref sd i 0)))
             ;; R-hat of weights and of predictions
-            (let* ((weight-rhat (loop for j below k collect (split-r-hat (mapcar (lambda (c) (mapcar (lambda (s) (aref s j)) c)) chains))))
-                   (pred-rhat (loop for gi below (length grid)
-                                    collect (split-r-hat (mapcar (lambda (c)
+            (let* ((weight-rhat (loop :for j :below k :collect (split-r-hat (mapcar (lambda (c) (mapcar (lambda (s) (aref s j)) c)) chains))))
+                   (pred-rhat (loop :for gi :below (length grid)
+                                    :collect (split-r-hat (mapcar (lambda (c)
                                                                     (mapcar (lambda (d) (aref d gi 0))
                                                                             (bnn-predict net c grid :count 150)))
                                                                   chains)))))
@@ -287,11 +287,11 @@ returns (values ROWS LABELS)."
       (multiple-value-bind (mean sd) (bnn-summary draws)
         (format t "  ~a, prior Normal(0, 2)~%" net)
         (format t "~%    point            P(class 1)   sd over the posterior   what it is~%")
-        (loop for p in test-points for i from 0
-              for what in '("top of the upper moon" "bottom of the lower moon" "between the moons" "above the upper moon" "below the lower moon" "far away" "far away")
-              do (format t "  (~5,2f ~5,2f) ~11,3f ~21,3f   ~a~%" (first p) (second p) (aref mean i 0) (aref sd i 0) what))
+        (loop :for p :in test-points :for i :from 0
+              :for what :in '("top of the upper moon" "bottom of the lower moon" "between the moons" "above the upper moon" "below the lower moon" "far away" "far away")
+              :do (format t "  (~5,2f ~5,2f) ~11,3f ~21,3f   ~a~%" (first p) (second p) (aref mean i 0) (aref sd i 0) what))
         (multiple-value-bind (train-mean) (bnn-summary train-draws)
-          (let ((acc (/ (loop for l in labels for i from 0 count (= (if (> (aref train-mean i 0) 0.5d0) 1 0) l)) (length labels) 1d0)))
+          (let ((acc (/ (loop :for l :in labels :for i :from 0 :count (= (if (> (aref train-mean i 0) 0.5d0) 1 0) l)) (length labels) 1d0)))
             (format t "~%  training accuracy of the posterior mean prediction ~,3f~%" acc)
             (%check "the posterior predictive classifies at least 90% of the training points" (>= acc 0.9d0))
             (%check "it is confident on the moons (probability below 0.15 or above 0.85)"
@@ -310,10 +310,10 @@ returns (values ROWS LABELS)."
   (%seed 8)
   (%banner "8. Weight decay is a Gaussian prior (a linear network: the posterior is known exactly)")
   (let* ((n 25) (sigma 0.5d0) (s 2d0)
-         (xs (loop for i below n collect (list (- (* 3d0 (/ i (1- n))) 1.5d0))))
+         (xs (loop :for i :below n :collect (list (- (* 3d0 (/ i (1- n))) 1.5d0))))
          (ys (mapcar (lambda (r) (+ 0.7d0 (* 1.6d0 (first r)) (* sigma (%randn)))) xs))
-         (sxx (loop for r in xs sum (expt (first r) 2))) (sx (loop for r in xs sum (first r)))
-         (sy (reduce #'+ ys)) (sxy (loop for r in xs for y in ys sum (* (first r) y)))
+         (sxx (loop :for r :in xs :sum (expt (first r) 2))) (sx (loop :for r :in xs :sum (first r)))
+         (sy (reduce #'+ ys)) (sxy (loop :for r :in xs :for y :in ys :sum (* (first r) y)))
          (a11 (+ (/ sxx (* sigma sigma)) (/ 1 (* s s)))) (a12 (/ sx (* sigma sigma))) (a22 (+ (/ n (* sigma sigma)) (/ 1 (* s s))))
          (det (- (* a11 a22) (* a12 a12)))
          (slope (/ (- (* a22 (/ sxy (* sigma sigma))) (* a12 (/ sy (* sigma sigma)))) det))
@@ -356,7 +356,7 @@ returns (values ROWS LABELS)."
                       (seconds (/ (- (get-internal-real-time) t0) internal-time-units-per-second 1d0)))
                  (multiple-value-bind (mean sd) (bnn-summary (bnn-predict net s grid :count 400))
                    (format t "  ~8a ~5,1f s    sd of the function at x = -2, 0, 2, 4:  ~{~6,3f~^ ~}     mean at -2 and 2: ~6,3f ~6,3f~%"
-                           label seconds (loop for i below 4 collect (aref sd i 0)) (aref mean 0 0) (aref mean 2 0))
+                           label seconds (loop :for i :below 4 :collect (aref sd i 0)) (aref mean 0 0) (aref mean 2 0))
                    (list mean sd seconds)))))
         (let ((nuts (summary "NUTS" :nuts :samples 600 :burn-in 400))
               (advi (summary "ADVI mf" :advi :samples 1500 :iterations 4000))

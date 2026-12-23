@@ -119,9 +119,9 @@ own site; call it inside a query."
                (if (zerop k)
                    (list (cons '() 1))
                    (let ((rest (rec (1- k))))
-                     (loop for (v . p) in s
-                           nconc (loop for (vs . ps) in rest
-                                       collect (cons (cons v vs) (* p ps))))))))
+                     (loop :for (v . p) :in s
+                           :nconc (loop :for (vs . ps) :in rest
+                                       :collect (cons (cons v vs) (* p ps))))))))
       (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
               (rec (iid-n d))))))
 
@@ -177,8 +177,8 @@ non-negative weights, normalised)."
                    (let* ((v (coerce (reverse (cons remaining acc)) 'simple-vector))
                           (lp (log-pdf d v)))
                      (when lp (push (cons v (exp lp)) out)))
-                   (loop for c from 0 to remaining
-                         do (rec (1+ i) (- remaining c) (cons c acc))))))
+                   (loop :for c :from 0 :to remaining
+                         :do (rec (1+ i) (- remaining c) (cons c acc))))))
       (rec 0 (multinomial-n d) '()))
     (nreverse out)))
 
@@ -212,8 +212,8 @@ vector of distributions), independently of the others."
         (if (and n (/= n (length a)))
             (error "Parameter vectors of different lengths: ~d and ~d" n (length a))
             (setf n (length a)))))
-    (independent (loop for i below n
-                       collect (apply constructor
+    (independent (loop :for i :below n
+                       :collect (apply constructor
                                       (mapcar (lambda (a) (if (%vector-arg-p a) (aref a i) a))
                                               args))))))
 
@@ -424,10 +424,10 @@ are the same on every gradient evaluation, so the constant is worked out once.")
           (when (%vec-impossible-p z (if (%vec-arg-p p) (%vec-values p) (float (%val p) 1d0)) (or nv (float ns 1d0))) (return-from log-pdf nil))
           (when (%vec-boundary-p p)
             (return-from log-pdf
-              (+ const (loop for i below n
-                             for zi = (aref z i) for ni = (if nv (aref nv i) (float ns 1d0))
-                             for pi- = (if (%vec-arg-p p) (aref (%vec-values p) i) (float (%val p) 1d0))
-                             sum (+ (if (> zi 0d0) (* zi (log pi-)) 0d0) (if (< zi ni) (* (- ni zi) (log (- 1d0 pi-))) 0d0))))))
+              (+ const (loop :for i :below n
+                             :for zi := (aref z i) :for ni := (if nv (aref nv i) (float ns 1d0))
+                             :for pi- := (if (%vec-arg-p p) (aref (%vec-values p) i) (float (%val p) 1d0))
+                             :sum (+ (if (> zi 0d0) (* zi (log pi-)) 0d0) (if (< zi ni) (* (- ni zi) (log (- 1d0 pi-))) 0d0))))))
           (let ((nz (if nv ($- nv z) ($- (float ns 1d0) z))))
             ($+ const ($sum ($+ ($* z ($log p)) ($* nz ($log ($- 1d0 p))))))))))))
 
@@ -451,8 +451,8 @@ are the same on every gradient evaluation, so the constant is worked out once.")
         (when (%vec-impossible-p z (%vec-values p) 1d0) (return-from log-pdf nil))
         (when (%vec-boundary-p p)       ; consistent data at p = 0 or 1: the terms with z = 0 and p = 0 vanish
           (return-from log-pdf
-            (loop for zi across z for pi- across (%vec-values p)
-                  sum (cond ((and (= zi 1d0) (> pi- 0d0)) (log pi-)) ((and (= zi 0d0) (< pi- 1d0)) (log (- 1d0 pi-))) (t 0d0)))))
+            (loop :for zi :across z :for pi- :across (%vec-values p)
+                  :sum (cond ((and (= zi 1d0) (> pi- 0d0)) (log pi-)) ((and (= zi 0d0) (< pi- 1d0)) (log (- 1d0 pi-))) (t 0d0)))))
         ($sum ($+ ($* z ($log p)) ($* ($- 1d0 z) ($log ($- 1d0 p)))))))))
 
 (defmethod log-pdf ((d poisson-vec-dist) x)
@@ -508,9 +508,9 @@ are the same on every gradient evaluation, so the constant is worked out once.")
              (if (null ds)
                  (list (cons '() 1))
                  (let ((rest (rec (cdr ds))))
-                   (loop for (v . p) in (support (car ds))
-                         nconc (loop for (vs . ps) in rest
-                                     collect (cons (cons v vs) (* p ps))))))))
+                   (loop :for (v . p) :in (support (car ds))
+                         :nconc (loop :for (vs . ps) :in rest
+                                     :collect (cons (cons v vs) (* p ps))))))))
     (mapcar (lambda (e) (cons (%tighten (coerce (car e) 'simple-vector)) (cdr e)))
             (rec (coerce (independent-dists d) 'list)))))
 
@@ -547,8 +547,8 @@ a covariance factor with (MVN-FROM-CHOLESKY mean ($MATMUL ($DIAG sds) L))."
 (defmethod draw ((d lkj-cholesky-dist))
   (let* ((n (lkj-n d)) (l (make-array (list n n) :element-type 'double-float :initial-element 0d0)))
     (setf (aref l 0 0) 1d0)
-    (loop for i from 1 below n
-          do (let ((cum 0d0))
+    (loop :for i :from 1 :below n
+          :do (let ((cum 0d0))
                (dotimes (j i)
                  (let* ((b (%lkj-beta d j))
                         (g1 (gamma-sample b)) (g2 (gamma-sample b))
@@ -562,10 +562,10 @@ a covariance factor with (MVN-FROM-CHOLESKY mean ($MATMUL ($DIAG sds) L))."
 (defmethod log-pdf ((d lkj-cholesky-dist) l)
   (let ((n (lkj-n d)))
     (when (and (arrayp l) (= (array-rank l) 2) (equal (array-dimensions l) (list n n))
-               (loop for k below (* n n) always (%scalar-p (row-major-aref l k))))
+               (loop :for k :below (* n n) :always (%scalar-p (row-major-aref l k))))
       (let ((total 0))
-        (loop for i from 1 below n
-              do (let ((cum 0))
+        (loop :for i :from 1 :below n
+              :do (let ((cum 0))
                    (dotimes (j i)
                      (let ((s2 ($- 1 cum)))
                        (unless ($> s2 0) (return-from log-pdf nil))
@@ -603,7 +603,7 @@ a covariance factor with (MVN-FROM-CHOLESKY mean ($MATMUL ($DIAG sds) L))."
 (defun %log-multi-gamma (a n)
   "log of the multivariate gamma function of dimension N at A."
   ($+ (* 0.25d0 n (- n 1) (log pi))
-      (let ((s 0)) (loop for j from 1 to n do (setf s ($+ s ($log-gamma ($+ a (/ (- 1 j) 2d0)))))) s)))
+      (let ((s 0)) (loop :for j :from 1 :to n :do (setf s ($+ s ($log-gamma ($+ a (/ (- 1 j) 2d0)))))) s)))
 
 (defun %solved-frobenius (l b)
   "The sum of squares of the entries of L^-1 B, for a lower-triangular L."
@@ -613,7 +613,7 @@ a covariance factor with (MVN-FROM-CHOLESKY mean ($MATMUL ($DIAG sds) L))."
 
 (defun %matrix-value-p (x n)
   (and (arrayp x) (= (array-rank x) 2) (equal (array-dimensions x) (list n n))
-       (loop for k below (* n n) always (%scalar-p (row-major-aref x k)))))
+       (loop :for k :below (* n n) :always (%scalar-p (row-major-aref x k)))))
 
 (defclass wishart-dist (distribution)
   ((nu :initarg :nu :reader wishart-nu) (n :initarg :n :reader matrix-dist-size)

@@ -109,11 +109,11 @@ which is usually overdispersed relative to the posterior, as BDA recommends for
 checking convergence.  Returns (values list-of-chains list-of-statistics)."
   (unless (member algorithm '(:lmh :gibbs :pimh :pgibbs :hmc :nuts :advi))
     (error "DOQUERY-CHAINS needs :LMH, :GIBBS, :HMC, :NUTS, :ADVI, :PIMH or :PGIBBS, not ~a" algorithm))
-  (let ((options (loop for (k v) on keys by #'cddr
-                       unless (eq k :chains) append (list k v)))
+  (let ((options (loop :for (k v) :on keys :by #'cddr
+                       :unless (eq k :chains) :append (list k v)))
         (results '()))
-    (loop repeat chains
-          do (push (multiple-value-list (apply #'doquery algorithm query args options))
+    (loop :repeat chains
+          :do (push (multiple-value-list (apply #'doquery algorithm query args options))
                    results))
     (setf results (nreverse results))
     (values (mapcar #'first results) (mapcar #'second results))))
@@ -129,9 +129,9 @@ checking convergence.  Returns (values list-of-chains list-of-statistics)."
         (ds '()))
     (dotimes (i n (nreverse ds))
       (declare (ignorable i))
-      (setf d (loop for (s . p) in d
-                    nconc (loop for (s2 . q) in (doquery :enumerate query (list s))
-                                collect (cons s2 (* p q)))))
+      (setf d (loop :for (s . p) :in d
+                    :nconc (loop :for (s2 . q) :in (doquery :enumerate query (list s))
+                                :collect (cons s2 (* p q)))))
       (when merge (setf d (collect d)))
       (push d ds))))
 

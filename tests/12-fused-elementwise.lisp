@@ -36,7 +36,7 @@
 (check "dimension mismatch still an error" (handler-case (progn (ad-gradient (lambda (v) ($sum ($+ (vector (aref v 0)) (vector 1d0 2d0)))) #(1d0)) nil) (error () t)))
 ;; vectorised regression: gradient and speed against the loop version
 (defvar *n* 400)
-(defvar *xs* (coerce (loop for i below *n* collect (- (/ i 100d0) 2)) 'vector))
+(defvar *xs* (coerce (loop :for i :below *n* :collect (- (/ i 100d0) 2)) 'vector))
 (defvar *ys* (map 'vector (lambda (x) (+ 1 (* 2 x) (* 0.1 (sin (* 7 x))))) *xs*))
 (defun vec-model (v)
   (let* ((a (aref v 0)) (b (aref v 1)) (sg ($exp (aref v 2)))

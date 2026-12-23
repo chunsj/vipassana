@@ -59,7 +59,7 @@
     (close-v (list (aref x 0) (aref x 1) (aref x 2)) (list 0.06493506493506493d0 0.8051948051948052d0 0.6493506493506493d0) 1d-10)))
 ;; speed on the regression model
 (defvar *n* 400)
-(defvar *xs* (coerce (loop for i below *n* collect (- (/ i 100d0) 2)) 'vector))
+(defvar *xs* (coerce (loop :for i :below *n* :collect (- (/ i 100d0) 2)) 'vector))
 (defvar *ys* (map 'vector (lambda (x) (+ 1 (* 2 x) (* 0.1 (sin (* 7 x))))) *xs*))
 (defun vec-model (v)
   (let* ((a (aref v 0)) (b (aref v 1)) (sg ($exp (aref v 2)))

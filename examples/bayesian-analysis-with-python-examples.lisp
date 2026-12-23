@@ -121,14 +121,14 @@ Lines that are not numbers (a header) are skipped."
     (when (probe-file path)
       (with-open-file (in path)
         (let ((*read-default-float-format* 'double-float))
-          (loop for line = (read-line in nil) while line
-                for v = (ignore-errors (let ((x (read-from-string (string-trim '(#\Space #\Tab #\Return #\,) line))))
+          (loop :for line := (read-line in nil) :while line
+                :for v := (ignore-errors (let ((x (read-from-string (string-trim '(#\Space #\Tab #\Return #\,) line))))
                                          (and (realp x) x)))
-                when v collect (float v 1d0)))))))
+                :when v :collect (float v 1d0)))))))
 
 (defun %standardised (n mean sd)
   "N normal draws rescaled so that their sample mean and standard deviation are exactly MEAN and SD."
-  (let* ((xs (loop repeat n collect (%randn))) (m (%mean xs)) (s (%sd xs)))
+  (let* ((xs (loop :repeat n :collect (%randn))) (m (%mean xs)) (s (%sd xs)))
     (mapcar (lambda (x) (+ mean (* sd (/ (- x m) s)))) xs)))
 
 (defun poisson-sample-count (lam)
@@ -167,9 +167,9 @@ point: the posterior is a compromise between prior and data, and the data win as
         (priors '((1d0 1d0 "Beta(1, 1)") (0.5d0 0.5d0 "Beta(0.5, 0.5)") (20d0 20d0 "Beta(20, 20)"))))
     (dolist (p priors)
       (format t "~%  prior ~a~%     n  heads   posterior mean   94% HDI~%" (third p))
-      (loop for n in trials for h in heads
-            do (let* ((a (+ (first p) h)) (b (+ (second p) (- n h)))
-                      (xs (loop repeat 20000 collect (draw (beta a b)))))
+      (loop :for n :in trials :for h :in heads
+            :do (let* ((a (+ (first p) h)) (b (+ (second p) (- n h)))
+                      (xs (loop :repeat 20000 :collect (draw (beta a b)))))
                  (format t "  ~4d  ~5d   ~14,3f   ~a~%" n h (/ a (+ a b)) (%hdi-string xs)))))
     ;; the same posterior as a model, with NUTS
     (let* ((n 150) (h 48)
@@ -199,7 +199,7 @@ point: the posterior is a compromise between prior and data, and the data win as
   "Four flips of a coin with theta = 0.35: posterior, prior and posterior predictive."
   (%seed 2)
   (%banner "Chapter 2: the coin-flipping model with four synthetic flips (theta = 0.35)")
-  (let* ((data (loop repeat 4 collect (< (random 1d0) 0.35d0)))
+  (let* ((data (loop :repeat 4 :collect (< (random 1d0) 0.35d0)))
          (h (count t data)) (n (length data))
          (s (%nuts #'our-first-model (list data)))
          (exact-mean (/ (+ 1d0 h) (+ 2d0 n))))
@@ -207,17 +207,17 @@ point: the posterior is a compromise between prior and data, and the data win as
     (summarize-samples (mapcar #'list s) :names '("theta"))
     (format t "  exact posterior Beta(~d, ~d): mean ~,4f~%" (+ 1 h) (+ 1 (- n h)) exact-mean)
     ;; predictive checks: draw a theta, then a data set of the same size
-    (let* ((prior-heads (loop repeat 2000
-                              collect (let ((th (draw (beta 1 1)))) (count t (loop repeat n collect (< (random 1d0) th))))))
-           (post-heads (loop for th in s
-                             collect (count t (loop repeat n collect (< (random 1d0) th))))))
+    (let* ((prior-heads (loop :repeat 2000
+                              :collect (let ((th (draw (beta 1 1)))) (count t (loop :repeat n :collect (< (random 1d0) th))))))
+           (post-heads (loop :for th :in s
+                             :collect (count t (loop :repeat n :collect (< (random 1d0) th))))))
       (format t "  prior predictive, number of heads in ~d flips (0..~d): ~{~,3f~^ ~}~%" n n
-              (loop for k to n collect (/ (count k prior-heads) 2000d0)))
+              (loop :for k :to n :collect (/ (count k prior-heads) 2000d0)))
       (format t "  posterior predictive                             : ~{~,3f~^ ~}~%"
-              (loop for k to n collect (/ (count k post-heads) 2000d0)))
+              (loop :for k :to n :collect (/ (count k post-heads) 2000d0)))
       (%check "NUTS mean matches Beta(1 + h, 1 + n - h)" (%near (%mean s) exact-mean 0.01d0))
       (%check "the prior predictive is flat on 0..n (a uniform prior on theta)"
-              (every (lambda (k) (%near (/ (count k prior-heads) 2000d0) (/ 1d0 (1+ n)) 0.03d0)) (loop for k to n collect k))))
+              (every (lambda (k) (%near (/ (count k prior-heads) 2000d0) (/ 1d0 (1+ n)) 0.03d0)) (loop :for k :to n :collect k))))
     s))
 
 ;;; 2.2 Gaussian inference and the robust (Student's t) version.  The book's data are 48
@@ -245,7 +245,7 @@ and the two outliers 63.4 and 68.6."
     (if real
         (values real t)
         (let ((*random-state* (sb-ext:seed-random-state 48)))
-          (values (append (loop repeat 46 collect (+ 53.5d0 (* 3.2d0 (%randn)))) (list 63.4d0 68.6d0)) nil)))))
+          (values (append (loop :repeat 46 :collect (+ 53.5d0 (* 3.2d0 (%randn)))) (list 63.4d0 68.6d0)) nil)))))
 
 (defun ch02-gaussian-and-robust ()
   "A Gaussian model and a Student's t model on data with outliers; posterior predictive checks."
@@ -264,8 +264,8 @@ and the two outliers 63.4 and 68.6."
       ;; posterior predictive check: how often is the replicated maximum at least the observed one?
       (let* ((obs-max (reduce #'max data))
              (pp (lambda (draw-fn samples)
-                   (/ (loop for s in (subseq samples 0 1000)
-                            count (>= (reduce #'max (loop repeat n collect (funcall draw-fn s))) obs-max))
+                   (/ (loop :for s :in (subseq samples 0 1000)
+                            :count (>= (reduce #'max (loop :repeat n :collect (funcall draw-fn s))) obs-max))
                       1000d0)))
              (p-g (funcall pp (lambda (s) (draw (normal (first s) (second s)))) g))
              (p-r (funcall pp (lambda (s) (draw (student-t (third s) (first s) (second s)))) r)))
@@ -286,8 +286,8 @@ and the two outliers 63.4 and 68.6."
 ;;; (Thur 62, 2.77, 1.24;  Fri 19, 2.73, 1.02;  Sat 87, 2.99, 1.63;  Sun 76, 3.26, 1.23).
 
 (defquery tips-by-day (idx tips)
-  (let* ((mus (loop repeat 4 collect (sample (normal 0 10))))
-         (sigmas (loop repeat 4 collect (sample (half-normal 10))))
+  (let* ((mus (loop :repeat 4 :collect (sample (normal 0 10))))
+         (sigmas (loop :repeat 4 :collect (sample (half-normal 10))))
          (mu-vec ($gather (apply #'$vector mus) idx))
          (sigma-vec ($gather (apply #'$vector sigmas) idx)))
     (observe (normal mu-vec sigma-vec) tips)
@@ -299,8 +299,8 @@ and the two outliers 63.4 and 68.6."
   (%banner "Chapter 2: groups comparison, tips by day (synthetic data with the tips data's summary statistics)")
   (let* ((days '(("Thur" 62 2.77d0 1.24d0) ("Fri" 19 2.73d0 1.02d0) ("Sat" 87 2.99d0 1.63d0) ("Sun" 76 3.26d0 1.23d0)))
          (idx nil) (tips nil))
-    (loop for (nil n m sd) in days for k from 0
-          do (dolist (x (%standardised n m sd)) (push k idx) (push x tips)))
+    (loop :for (nil n m sd) :in days :for k :from 0
+          :do (dolist (x (%standardised n m sd)) (push k idx) (push x tips)))
     (setf idx (nreverse idx) tips (nreverse tips))
     (let* ((s (%nuts #'tips-by-day (list (coerce idx '(simple-array fixnum (*))) (%dvec tips))))
            (names (append (mapcar (lambda (d) (format nil "mu_~a" (first d))) days)
@@ -331,8 +331,8 @@ and the two outliers 63.4 and 68.6."
 (defquery hierarchical-binomial (ns ys)
   (let* ((mu (sample (beta 1 1)))
          (kappa (sample (half-normal 10)))
-         (thetas (loop for n in ns for y in ys
-                       collect (let ((theta (sample (beta ($* mu kappa) ($* ($- 1 mu) kappa)))))
+         (thetas (loop :for n :in ns :for y :in ys
+                       :collect (let ((theta (sample (beta ($* mu kappa) ($* ($- 1 mu) kappa)))))
                                  (observe (binomial n theta) y)
                                  theta))))
     (list* mu kappa thetas)))
@@ -348,10 +348,10 @@ and the two outliers 63.4 and 68.6."
                 (doquery :nuts #'hierarchical-binomial (list ns ys) :samples 3000 :burn-in 2000)
               (format t "  NUTS: gradient ~a, divergences ~a~%" (getf stats :gradient) (getf stats :divergences))
               samples))
-         (hier (loop for k from 2 below 7 collect (%mean (%col s k)))))
+         (hier (loop :for k :from 2 :below 7 :collect (%mean (%col s k)))))
     (format t "~%  group    n   y    raw y/n   no pooling (Beta(1,1) posterior)   partial pooling   94% HDI~%")
-    (loop for n in ns for y in ys for r in raw for h in hier for k from 2
-          do (format t "  ~5d ~4d ~3d ~10,3f ~22,3f ~29,3f   ~a~%" (1+ (- k 2)) n y (float r 1d0)
+    (loop :for n :in ns :for y :in ys :for r :in raw :for h :in hier :for k :from 2
+          :do (format t "  ~5d ~4d ~3d ~10,3f ~22,3f ~29,3f   ~a~%" (1+ (- k 2)) n y (float r 1d0)
                      (/ (+ 1d0 y) (+ 2d0 n)) h (%hdi-string (%col s k))))
     (format t "~%  complete pooling: ~,3f;  hierarchical mean mu: ~,3f (94% HDI ~a), kappa: ~,1f~%"
             (float pooled 1d0) (%mean (%col s 0)) (%hdi-string (%col s 0)) (%mean (%col s 1)))
@@ -378,14 +378,14 @@ and the two outliers 63.4 and 68.6."
 
 (defun %correlation (xs ys)
   (let* ((mx (%mean xs)) (my (%mean ys))
-         (sxy (loop for x in xs for y in ys sum (* (- x mx) (- y my))))
-         (sxx (loop for x in xs sum (expt (- x mx) 2))) (syy (loop for y in ys sum (expt (- y my) 2))))
+         (sxy (loop :for x :in xs :for y :in ys :sum (* (- x mx) (- y my))))
+         (sxx (loop :for x :in xs :sum (expt (- x mx) 2))) (syy (loop :for y :in ys :sum (expt (- y my) 2))))
     (/ sxy (sqrt (* sxx syy)))))
 
 (defun %ols (xs ys)
   "(values intercept slope) of the least-squares line, for lists."
   (let* ((mx (%mean xs)) (my (%mean ys))
-         (b (/ (loop for x in xs for y in ys sum (* (- x mx) (- y my))) (loop for x in xs sum (expt (- x mx) 2)))))
+         (b (/ (loop :for x :in xs :for y :in ys :sum (* (- x mx) (- y my))) (loop :for x :in xs :sum (expt (- x mx) 2)))))
     (values (- my (* b mx)) b)))
 
 (defun ch04-linear-regression ()
@@ -393,8 +393,8 @@ and the two outliers 63.4 and 68.6."
   (%seed 6)
   (%banner "Chapter 4: simple linear regression (alpha = 2.5, beta = 0.9, sigma = 0.5; x ~ Normal(10, 1))")
   (let* ((n 100)
-         (x (loop repeat n collect (+ 10d0 (%randn))))
-         (y (loop for xi in x collect (+ 2.5d0 (* 0.9d0 xi) (* 0.5d0 (%randn)))))
+         (x (loop :repeat n :collect (+ 10d0 (%randn))))
+         (y (loop :for xi :in x :collect (+ 2.5d0 (* 0.9d0 xi) (* 0.5d0 (%randn)))))
          (xbar (%mean x))
          (xc (mapcar (lambda (xi) (- xi xbar)) x)))
     (multiple-value-bind (ols-a ols-b) (%ols x y)
@@ -410,8 +410,8 @@ and the two outliers 63.4 and 68.6."
         (format t "~%  correlation of alpha and beta: ~,3f with x, ~,3f centred;  ESS of alpha: ~,0f against ~,0f~%"
                 corr-raw corr-cen ess-raw ess-cen)
         ;; the line's uncertainty at a new x, and the prediction band
-        (let* ((new (loop for s in (subseq raw-s 0 1500) collect (draw (normal (+ (first s) (* (second s) 11d0)) (third s)))))
-               (mean-at (loop for s in raw-s collect (+ (first s) (* (second s) 11d0)))))
+        (let* ((new (loop :for s :in (subseq raw-s 0 1500) :collect (draw (normal (+ (first s) (* (second s) 11d0)) (third s)))))
+               (mean-at (loop :for s :in raw-s :collect (+ (first s) (* (second s) 11d0)))))
           (format t "  at x = 11: mean line ~,3f (94% HDI ~a), a new observation ~a~%"
                   (%mean mean-at) (%hdi-string mean-at) (%hdi-string new)))
         (%check "posterior means of alpha and beta match least squares"
@@ -478,8 +478,8 @@ and the two outliers 63.4 and 68.6."
   (let ((a 0d0) (b 0d0))
     (dotimes (it 50 (values a b))
       (let ((g0 0d0) (g1 0d0) (h00 0d0) (h01 0d0) (h11 0d0))
-        (loop for x in xs for y in ys
-              do (let* ((p (/ 1d0 (+ 1d0 (exp (- (+ a (* b x))))))) (w (* p (- 1d0 p))))
+        (loop :for x :in xs :for y :in ys
+              :do (let* ((p (/ 1d0 (+ 1d0 (exp (- (+ a (* b x))))))) (w (* p (- 1d0 p))))
                    (incf g0 (- y p)) (incf g1 (* x (- y p)))
                    (incf h00 w) (incf h01 (* w x)) (incf h11 (* w x x))))
         (let ((det (- (* h00 h11) (* h01 h01))))
@@ -500,8 +500,8 @@ and the two outliers 63.4 and 68.6."
       (format t "~%  decision boundary: mean ~,3f, 94% HDI ~a;  maximum likelihood ~,3f~%"
               (%mean boundary) (%hdi-string boundary) (+ xbar (- (/ ml-a ml-b))))
       (format t "  P(versicolor) at sepal length 5.0 / 5.5 / 6.0: ~{~,3f~^ / ~}~%"
-              (loop for xv in '(5d0 5.5d0 6d0)
-                    collect (%mean (mapcar (lambda (r) (/ 1d0 (+ 1d0 (exp (- (+ (first r) (* (second r) (- xv xbar)))))))) s))))
+              (loop :for xv :in '(5d0 5.5d0 6d0)
+                    :collect (%mean (mapcar (lambda (r) (/ 1d0 (+ 1d0 (exp (- (+ (first r) (* (second r) (- xv xbar)))))))) s))))
       (%check "the posterior boundary is near the maximum-likelihood boundary"
               (%near (%mean boundary) (+ xbar (- (/ ml-a ml-b))) 0.1d0))
       (%check "the boundary lies between the two class means" (< 5.006d0 (%mean boundary) 5.936d0))
@@ -533,13 +533,13 @@ and the two outliers 63.4 and 68.6."
   "Over-dispersed counts: the Poisson model is too confident, the negative binomial is not."
   (%seed 9)
   (%banner "Chapter 4: Poisson and negative binomial regression (synthetic over-dispersed counts)")
-  (let* ((n 150) (x (loop repeat n collect (%randn)))
+  (let* ((n 150) (x (loop :repeat n :collect (%randn)))
          ;; gamma-Poisson draws: mean exp(0.8 + 0.5 x), dispersion 2
-         (y (loop for xi in x
-                  collect (let* ((m (exp (+ 0.8d0 (* 0.5d0 xi)))) (lam (/ (draw (gamma 2d0 1d0)) 2d0)) (l (* m lam)))
+         (y (loop :for xi :in x
+                  :collect (let* ((m (exp (+ 0.8d0 (* 0.5d0 xi)))) (lam (/ (draw (gamma 2d0 1d0)) 2d0)) (l (* m lam)))
                             (poisson-sample-count l))))
          (xv (%dvec x)) (yv (%dvec y))
-         (lyf (loop for yi in y sum (log-gamma (+ yi 1d0))))
+         (lyf (loop :for yi :in y :sum (log-gamma (+ yi 1d0))))
          (p (%nuts #'poisson-line (list xv yv)))
          (nb (%nuts #'negbin-line (list xv yv lyf))))
     (format t "  counts: mean ~,2f, variance ~,2f (a Poisson has variance = mean)~%~%  Poisson model:~%" (%mean y) (expt (%sd y) 2))
@@ -569,23 +569,23 @@ and the two outliers 63.4 and 68.6."
     (append (coerce beta 'list) (list sigma))))
 
 (defun %design (xs order)
-  ($matrix (loop for x in xs collect (loop for k to order collect (expt x k)))))
+  ($matrix (loop :for x :in xs :collect (loop :for k :to order :collect (expt x k)))))
 
 (defun ch05-model-comparison ()
   "LOO and WAIC for polynomials of order 1, 2 and 3, from data with a quadratic trend."
   (%seed 10)
   (%banner "Chapter 5: comparing models with LOO and WAIC (quadratic data, orders 1, 2, 3)")
-  (let* ((n 40) (x (loop repeat n collect (- (random 4d0) 2d0)))
-         (y (loop for xi in x collect (+ 1d0 (* 0.5d0 xi) (* 1.2d0 xi xi) (* 0.7d0 (%randn)))))
-         (fits (loop for order in '(1 2 3)
-                     collect (multiple-value-list
+  (let* ((n 40) (x (loop :repeat n :collect (- (random 4d0) 2d0)))
+         (y (loop :for xi :in x :collect (+ 1d0 (* 0.5d0 xi) (* 1.2d0 xi xi) (* 0.7d0 (%randn)))))
+         (fits (loop :for order :in '(1 2 3)
+                     :collect (multiple-value-list
                               (doquery :nuts #'polynomial (list (%design x order) (%dvec y) order)
                                        :samples 2000 :burn-in 1000 :pointwise t))))
          (loos (mapcar (lambda (f) (loo (second f))) fits))
          (waics (mapcar (lambda (f) (waic (second f))) fits)))
     (format t "~%  order   elpd_loo   p_loo   elpd_waic   (higher elpd is better)~%")
-    (loop for order in '(1 2 3) for l in loos for w in waics
-          do (format t "  ~5d ~10,2f ~7,2f ~11,2f~%" order (getf l :elpd-loo) (getf l :p-loo) (getf w :elpd-waic)))
+    (loop :for order :in '(1 2 3) :for l :in loos :for w :in waics
+          :do (format t "  ~5d ~10,2f ~7,2f ~11,2f~%" order (getf l :elpd-loo) (getf l :p-loo) (getf w :elpd-waic)))
     (multiple-value-bind (d se) (elpd-difference (second loos) (first loos))
       (format t "~%  order 2 minus order 1: ~,2f (se ~,2f)~%" d se))
     (multiple-value-bind (d se) (elpd-difference (second loos) (third loos))
@@ -610,8 +610,8 @@ and the two outliers 63.4 and 68.6."
   (let* ((n 12) (h 9)
          (exact (lambda (a b) (+ (log-choose n h) (log-beta (+ a h) (+ b (- n h))) (- (log-beta a b)))))
          (est (lambda (a b)
-                (let ((runs (loop repeat 3
-                                  collect (getf (nth-value 1 (doquery :tsmc #'coin-for-evidence (list n h a b) :particles 3000)) :log-evidence))))
+                (let ((runs (loop :repeat 3
+                                  :collect (getf (nth-value 1 (doquery :tsmc #'coin-for-evidence (list n h a b) :particles 3000)) :log-evidence))))
                   (%mean runs))))
          (e1 (funcall exact 1d0 1d0)) (e2 (funcall exact 30d0 30d0))
          (t1 (funcall est 1d0 1d0)) (t2 (funcall est 30d0 30d0)))
@@ -642,18 +642,18 @@ and the two outliers 63.4 and 68.6."
   "Two clusters, 120 points from Normal(0, 1) and 80 from Normal(5, 1.5); responsibilities."
   (%seed 12)
   (%banner "Chapter 7: a Gaussian mixture (truth: p 0.6, means 0 and 5, sds 1 and 1.5)")
-  (let* ((data (append (loop repeat 120 collect (%randn)) (loop repeat 80 collect (+ 5d0 (* 1.5d0 (%randn))))))
+  (let* ((data (append (loop :repeat 120 :collect (%randn)) (loop :repeat 80 :collect (+ 5d0 (* 1.5d0 (%randn))))))
          (s (%nuts #'gaussian-mixture (list (%dvec data)))))
     (summarize-samples s :names '("p" "mu_1" "mu_2" "sigma_1" "sigma_2"))
     ;; the posterior probability that a point belongs to component 2, averaged over the draws
     (let ((resp (lambda (x)
-                  (%mean (loop for r in (subseq s 0 500)
-                               collect (destructuring-bind (p m1 m2 s1 s2) r
+                  (%mean (loop :for r :in (subseq s 0 500)
+                               :collect (destructuring-bind (p m1 m2 s1 s2) r
                                          (let ((a (* p (exp (log-pdf (normal m1 s1) x)))) (b (* (- 1 p) (exp (log-pdf (normal m2 s2) x)))))
                                            (/ b (+ a b)))))))))
       (format t "~%  P(component 2) at x = -1, 2, 2.5, 3, 6: ~{~,3f~^ ~}~%" (mapcar resp '(-1d0 2d0 2.5d0 3d0 6d0)))
-      (let ((wrong (loop for x in data for i from 0
-                         count (not (eq (> (funcall resp x) 0.5d0) (>= i 120))))))
+      (let ((wrong (loop :for x :in data :for i :from 0
+                         :count (not (eq (> (funcall resp x) 0.5d0) (>= i 120))))))
         (format t "  points assigned to the wrong cluster at the 0.5 threshold: ~d of 200~%" wrong)
         (%check "the means and the weight are recovered"
                 (and (%near (%mean (%col s 1)) 0d0 0.4d0) (%near (%mean (%col s 2)) 5d0 0.5d0) (%near (%mean (%col s 0)) 0.6d0 0.1d0)))
@@ -669,7 +669,7 @@ and the two outliers 63.4 and 68.6."
   (let* ((psi (sample (beta 1 1))) (lam (sample (gamma 2 0.5d0)))
          (n-pos (length positives))
          (sum-pos (reduce #'+ positives))
-         (log-fact (loop for y in positives sum (log-gamma (+ y 1d0)))))
+         (log-fact (loop :for y :in positives :sum (log-gamma (+ y 1d0)))))
     (%potential ($+ ($* n-zero ($log ($+ psi ($* ($- 1 psi) ($exp ($- lam))))))
                     ($* n-pos ($+ ($log ($- 1 psi)) ($- lam)))
                     ($* sum-pos ($log lam))
@@ -681,7 +681,7 @@ and the two outliers 63.4 and 68.6."
   (%seed 13)
   (%banner "Chapter 7: zero-inflated Poisson (truth: psi 0.3, lambda 2.5)")
   (let* ((n 300)
-         (y (loop repeat n collect (if (< (random 1d0) 0.3d0) 0 (poisson-sample-count 2.5d0))))
+         (y (loop :repeat n :collect (if (< (random 1d0) 0.3d0) 0 (poisson-sample-count 2.5d0))))
          (zeros (count 0 y)) (pos (remove 0 y))
          (s (%nuts #'zero-inflated-poisson (list zeros (mapcar (lambda (v) (float v 1d0)) pos)))))
     (format t "  ~d counts, ~d zeros (~,1f%); a plain Poisson with the same mean would give ~,1f% zeros~%"
@@ -706,21 +706,21 @@ and the two outliers 63.4 and 68.6."
 
 (defun %se-matrix (as bs ell eta)
   (let ((k (make-array (list (length as) (length bs)) :element-type 'double-float)))
-    (loop for a across as for i from 0
-          do (loop for b across bs for j from 0
-                   do (setf (aref k i j) (* eta (exp (/ (- (expt (- a b) 2)) (* 2 ell ell)))))))
+    (loop :for a :across as :for i :from 0
+          :do (loop :for b :across bs :for j :from 0
+                   :do (setf (aref k i j) (* eta (exp (/ (- (expt (- a b) 2)) (* 2 ell ell)))))))
     k))
 
 (defun ch08-gaussian-process ()
   "Noisy observations of sin(x) at 25 jittered, evenly spread points; hyperparameters, and the predictive mean at a grid."
   (%seed 14)
   (%banner "Chapter 8: Gaussian process regression on y = sin(x) + noise (sd 0.2)")
-  (let* ((n 25) (x (loop for i below n collect (* (+ i (random 1d0)) (/ 10d0 n))))   ; one point in each tenth of the range
-         (y (loop for xi in x collect (+ (sin xi) (* 0.2d0 (%randn)))))
+  (let* ((n 25) (x (loop :for i :below n :collect (* (+ i (random 1d0)) (/ 10d0 n))))   ; one point in each tenth of the range
+         (y (loop :for xi :in x :collect (+ (sin xi) (* 0.2d0 (%randn)))))
          (xv (%dvec x)) (yv (%dvec y))
          (s (%nuts #'gp-regression (list xv yv) :gradient :reverse-mode))
          (ell (%mean (%col s 0))) (eta (%mean (%col s 1))) (sigma (%mean (%col s 2)))
-         (grid (%dvec (loop for g from 0 to 10 by 0.5d0 collect g)))
+         (grid (%dvec (loop :for g :from 0 :to 10 :by 0.5d0 :collect g)))
          (kxx (%se-matrix xv xv ell eta)) (kgx (%se-matrix grid xv ell eta)))
     (dotimes (i n) (incf (aref kxx i i) (+ (* sigma sigma) 1d-9)))
     (summarize-samples s :names '("lengthscale" "variance" "noise sd"))
@@ -729,12 +729,12 @@ and the two outliers 63.4 and 68.6."
            (fstar (make-array (length grid) :element-type 'double-float))
            (rmse 0d0))
       (dotimes (i (length grid))
-        (setf (aref fstar i) (loop for j below n sum (* (aref kgx i j) (aref alpha j))))
+        (setf (aref fstar i) (loop :for j :below n :sum (* (aref kgx i j) (aref alpha j))))
         (incf rmse (expt (- (aref fstar i) (sin (aref grid i))) 2)))
       (setf rmse (sqrt (/ rmse (length grid))))
       (format t "~%  x*      f* (posterior mean)   sin(x*)~%")
-      (loop for i from 0 below (length grid) by 4
-            do (format t "  ~4,1f ~14,3f ~14,3f~%" (aref grid i) (aref fstar i) (sin (aref grid i))))
+      (loop :for i :from 0 :below (length grid) :by 4
+            :do (format t "  ~4,1f ~14,3f ~14,3f~%" (aref grid i) (aref fstar i) (sin (aref grid i))))
       (format t "  RMSE of the posterior mean against sin(x) on the grid: ~,3f~%" rmse)
       (%check "the noise sd is recovered" (%near sigma 0.2d0 0.08d0) (format nil "~,3f" sigma))
       (%check "the posterior mean follows sin(x) to within about the noise level (25 points, noise sd 0.2)" (< rmse 0.2d0))
@@ -764,18 +764,18 @@ and the two outliers 63.4 and 68.6."
   (%banner "Chapter 10: inference engines on the coin posterior Beta(15, 7)")
   (let* ((h 14) (n 20) (exact-mean (/ (+ 1d0 h) (+ 2d0 n)))
          (exact-sd (sqrt (/ (* (+ 1d0 h) (+ 1d0 (- n h))) (* (expt (+ 2d0 n) 2) (+ 3d0 n)))))
-         (grid (loop for i from 1 to 999 collect (/ i 1000d0)))
+         (grid (loop :for i :from 1 :to 999 :collect (/ i 1000d0)))
          (w (mapcar (lambda (th) (* (expt th h) (expt (- 1 th) (- n h)))) grid))
          (z (reduce #'+ w))
-         (grid-mean (/ (loop for th in grid for wi in w sum (* th wi)) z))
+         (grid-mean (/ (loop :for th :in grid :for wi :in w :sum (* th wi)) z))
          (metro (subseq (%metropolis-coin h (- n h) 12000) 2000))
          (nuts (%nuts #'coin-binomial (list n h 1d0 1d0)))
          (lmh (doquery :lmh #'coin-binomial (list n h 1d0 1d0) :samples 8000 :burn-in 1000))
          (advi (doquery :advi #'coin-binomial (list n h 1d0 1d0) :samples 4000)))
     (format t "  method               mean     sd~%  exact Beta(15, 7) ~8,4f ~7,4f~%" exact-mean exact-sd)
     (format t "  grid (999 points) ~8,4f~%" grid-mean)
-    (loop for (name xs) in (list (list "Metropolis (own)" metro) (list "NUTS" nuts) (list "LMH" lmh) (list "ADVI" advi))
-          do (format t "  ~17a ~8,4f ~7,4f~%" name (%mean xs) (%sd xs)))
+    (loop :for (name xs) :in (list (list "Metropolis (own)" metro) (list "NUTS" nuts) (list "LMH" lmh) (list "ADVI" advi))
+          :do (format t "  ~17a ~8,4f ~7,4f~%" name (%mean xs) (%sd xs)))
     (%check "the grid is exact to three decimals" (%near grid-mean exact-mean 0.001d0))
     (%check "the hand-written Metropolis sampler agrees" (%near (%mean metro) exact-mean 0.01d0))
     (%check "NUTS agrees" (%near (%mean nuts) exact-mean 0.01d0))

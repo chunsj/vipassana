@@ -59,7 +59,7 @@
 (defparameter *die* (uniform-dist '(1 2 3 4 5 6)))
 
 (defquery dice (n)
-  (loop repeat n collect (sample *die*)))
+  (loop :repeat n :collect (sample *die*)))
 
 (defquery draw-marbles (n bag)
   "Draw N marbles without replacement."
@@ -127,7 +127,7 @@
 
 (defquery coin-bias (flips)
   "Unknown bias on a grid of 11 values; FLIPS is a list of T (heads) / NIL."
-  (let ((b (sample (uniform-dist (loop for k to 10 collect (/ k 10))))))
+  (let ((b (sample (uniform-dist (loop :for k :to 10 :collect (/ k 10))))))
     (dolist (f flips) (observe (flip b) f))
     b))
 
@@ -189,15 +189,15 @@
 
 (defun ssm-data (n)
   "A fixed, smooth-ish observation sequence of length N."
-  (loop for k from 1 to n
-        collect (+ (* 2d0 (sin (/ k 4d0))) (* 0.3d0 (cos (* 1.7d0 k))))))
+  (loop :for k :from 1 :to n
+        :collect (+ (* 2d0 (sin (/ k 4d0))) (* 0.3d0 (cos (* 1.7d0 k))))))
 
 (defun kalman (ys)
   "Exact filtering for SSM.  Returns (values mean variance log-evidence) of the
 final state."
   (let ((m 0d0) (p (* *sd0* *sd0*)) (log-z 0d0))
-    (loop for (y . more) on ys
-          do (let* ((s (+ p (* *sdr* *sdr*)))
+    (loop :for (y . more) :on ys
+          :do (let* ((s (+ p (* *sdr* *sdr*)))
                     (k (/ p s)))
                (incf log-z (log-pdf (normal 0 (sqrt s)) (- y m)))
                (setf m (+ m (* k (- y m)))
@@ -224,8 +224,8 @@ pass."
          (mf (make-array n)) (pf (make-array n))      ; filtered
          (mp (make-array n)) (pp (make-array n))      ; predicted
          (m 0d0) (p (* *sd0* *sd0*)))
-    (loop for y in ys for i from 0
-          do (when (> i 0) (setf p (+ p (* *sdq* *sdq*))))
+    (loop :for y :in ys :for i :from 0
+          :do (when (> i 0) (setf p (+ p (* *sdq* *sdq*))))
              (setf (aref mp i) m (aref pp i) p)
              (let* ((s (+ p (* *sdr* *sdr*)))
                     (k (/ p s)))
@@ -233,8 +233,8 @@ pass."
                      p (* (- 1 k) p))
                (setf (aref mf i) m (aref pf i) p)))
     (let ((ms (copy-seq mf)) (ps (copy-seq pf)))
-      (loop for i from (- n 2) downto 0
-            do (let ((j (/ (aref pf i) (aref pp (1+ i)))))
+      (loop :for i :from (- n 2) :downto 0
+            :do (let ((j (/ (aref pf i) (aref pp (1+ i)))))
                  (setf (aref ms i) (+ (aref mf i)
                                       (* j (- (aref ms (1+ i)) (aref mp (1+ i)))))
                        (aref ps i) (+ (aref pf i)
@@ -270,8 +270,8 @@ pass."
   "Returns (mu tau theta1 ... theta8)."
   (let* ((mu (sample (normal 0 50)))
          (tau (sample (half-cauchy 5)))
-         (thetas (loop for y in ys for s in sigmas
-                       collect (let* ((eta (sample (normal 0 1)))
+         (thetas (loop :for y :in ys :for s :in sigmas
+                       :collect (let* ((eta (sample (normal 0 1)))
                                       (theta ($+ mu ($* tau eta))))
                                  (observe (normal theta s) y)
                                  theta))))
@@ -362,13 +362,13 @@ pass."
       (format t "mixture: P(z) exact ~,4f, :lmh ~,4f;  E[mu] exact ~,4f, :lmh ~,4f~%"
               pz (mean (mapcar (lambda (x) (if (first x) 1d0 0d0)) xs))
               (+ (* pz 1.5d0) (* (- 1 pz) 4d0)) (mean (mapcar #'second xs))))
-    (let* ((w (loop for k in '(1 2 3)
-                    collect (exp (log-pdf (normal 0 (sqrt (+ k 0.25d0))) 1d0))))
+    (let* ((w (loop :for k :in '(1 2 3)
+                    :collect (exp (log-pdf (normal 0 (sqrt (+ k 0.25d0))) 1d0))))
            (xs (doquery :lmh #'varlen '() :samples 200000)))
       (format t "varlen:  P(k=1,2,3) exact ~{~,3f~^ ~}, :lmh ~{~,3f~^ ~}~%"
               (mapcar (lambda (x) (/ x (reduce #'+ w))) w)
-              (loop for k in '(1 2 3)
-                    collect (mean (mapcar (lambda (x) (if (= x k) 1d0 0d0)) xs)))))
+              (loop :for k :in '(1 2 3)
+                    :collect (mean (mapcar (lambda (x) (if (= x k) 1d0 0d0)) xs)))))
 
     (format t "~%Sequential Monte Carlo: many observations in sequence~%")
     (let ((obs '(:x :x :y :y :y :x :y :y)))
@@ -418,11 +418,11 @@ pass."
         (flet ((report (label estimates)
                  (format t "  ~36a ~{~,3f~^ ~}~%" label estimates))
                (from-dist (d)
-                 (loop for i in '(0 9 19)
-                       collect (expect (lambda (p) (nth i p)) d)))
+                 (loop :for i :in '(0 9 19)
+                       :collect (expect (lambda (p) (nth i p)) d)))
                (from-samples (xs)
-                 (loop for i in '(0 9 19)
-                       collect (mean (mapcar (lambda (p) (nth i p)) xs)))))
+                 (loop :for i :in '(0 9 19)
+                       :collect (mean (mapcar (lambda (p) (nth i p)) xs)))))
           (report ":smc, 1000 particles"
                   (from-dist (doquery :smc #'ssm-path (list ys) :particles 1000)))
           (report ":lmh, 20000 samples"
@@ -435,7 +435,7 @@ pass."
                                          :particles 50 :samples 400 :burn-in 100))))))
 
     (format t "~%Bayesian data analysis~%")
-    (let* ((grid (loop for k below 1000 collect (/ (+ k 0.5d0) 1000)))
+    (let* ((grid (loop :for k :below 1000 :collect (/ (+ k 0.5d0) 1000)))
            (d (doquery :enumerate #'placenta-previa (list grid 437 543))))
       (multiple-value-bind (lo hi) (dist-interval d 0.95)
         (format t "placenta previa, grid posterior: mean ~,4f, 95% interval [~,4f, ~,4f]~%"

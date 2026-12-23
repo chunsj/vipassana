@@ -51,10 +51,10 @@
   (let* ((here (and *source-file*
                     (make-pathname :name nil :type nil :version nil :defaults *source-file*)))
          (cwd *default-pathname-defaults*))
-    (or (loop for base in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
-              for dir = (merge-pathnames "bmh-data/" base)
-              when (probe-file (merge-pathnames "txtdata.csv" dir))
-                return dir)
+    (or (loop :for base :in (remove nil (list here cwd (merge-pathnames "examples/" cwd)))
+              :for dir := (merge-pathnames "bmh-data/" base)
+              :when (probe-file (merge-pathnames "txtdata.csv" dir))
+                :return dir)
         (error "Cannot find the directory bmh-data/ (the book's data files). ~
                 Set vipassana-bmh::*DATA-DIRECTORY* to it, for example ~
                 (setf vipassana-bmh::*data-directory* #p\"/path/to/bmh-data/\")."))))
@@ -85,19 +85,19 @@ is involved, so a data file cannot run code."
   (let ((s (string-trim " " s)) (i 0) (sign 1) (mant 0) (scale 0) (seen nil) (exp 0))
     (when (zerop (length s)) (return-from %parse-number nil))
     (case (char s 0) (#\- (setf sign -1) (incf i)) (#\+ (incf i)))
-    (loop while (and (< i (length s)) (digit-char-p (char s i)))
-          do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (incf i))
+    (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+          :do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (incf i))
     (when (and (< i (length s)) (char= (char s i) #\.))
       (incf i)
-      (loop while (and (< i (length s)) (digit-char-p (char s i)))
-            do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (decf scale) (incf i)))
+      (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+            :do (setf mant (+ (* mant 10) (digit-char-p (char s i))) seen t) (decf scale) (incf i)))
     (unless seen (return-from %parse-number nil))
     (when (and (< i (length s)) (char-equal (char s i) #\e))
       (incf i)
       (let ((esign 1) (e 0) (eseen nil))
         (case (and (< i (length s)) (char s i)) (#\- (setf esign -1) (incf i)) (#\+ (incf i)))
-        (loop while (and (< i (length s)) (digit-char-p (char s i)))
-              do (setf e (+ (* e 10) (digit-char-p (char s i))) eseen t) (incf i))
+        (loop :while (and (< i (length s)) (digit-char-p (char s i)))
+              :do (setf e (+ (* e 10) (digit-char-p (char s i))) eseen t) (incf i))
         (unless eseen (return-from %parse-number nil))
         (setf exp (* esign e))))
     (when (< i (length s)) (return-from %parse-number nil))
@@ -110,9 +110,9 @@ one and strings otherwise."
   (with-open-file (in (data-file name))
     (let ((header (%split-csv-line (read-line in))))
       (values header
-              (loop for line = (read-line in nil) while line
-                    unless (zerop (length (string-trim '(#\Space #\Return) line)))
-                      collect (mapcar (lambda (f) (or (%parse-number f) f)) (%split-csv-line line)))))))
+              (loop :for line := (read-line in nil) :while line
+                    :unless (zerop (length (string-trim '(#\Space #\Return) line)))
+                      :collect (mapcar (lambda (f) (or (%parse-number f) f)) (%split-csv-line line)))))))
 
 (defun column (name header rows)
   "The column NAME of ROWS as a list."
@@ -138,8 +138,8 @@ one and strings otherwise."
 (defun report (title samples names &key (digits 3))
   "Mean, sd and 95% HDI of each element of the SAMPLES' result lists."
   (format t "~%  ~a~%" title)
-  (loop for name in names for i from 0
-        do (let ((xs (%column-of samples i)))
+  (loop :for name :in names :for i :from 0
+        :do (let ((xs (%column-of samples i)))
              (multiple-value-bind (lo hi) (hpd-interval xs 0.95d0)
                (format t "    ~14a mean ~9,vf  sd ~8,vf  95% HDI [~,vf, ~,vf]~%"
                        name digits (%mean xs) digits (%sd xs) digits lo digits hi)))))
@@ -164,8 +164,8 @@ one and strings otherwise."
 (defun %read-numbers (name)
   "The numbers in the headerless one-column file NAME (in *DATA-DIRECTORY*)."
   (with-open-file (in (data-file name))
-    (loop for line = (read-line in nil) while line
-          for v = (%parse-number line) when v collect v)))
+    (loop :for line := (read-line in nil) :while line
+          :for v := (%parse-number line) :when v :collect v)))
 
 (defun %hdi-string (xs)
   (multiple-value-bind (lo hi) (hpd-interval xs 0.95d0) (format nil "[~,3f, ~,3f]" lo hi)))
@@ -198,7 +198,7 @@ a likelihood that no built-in distribution expresses.  It cannot be sampled."))
 Gibbs steps for it with HMC steps for the rates."
   (let* ((n (length counts))
          (l1 (sample (exponential alpha))) (l2 (sample (exponential alpha)))
-         (tau (sample (uniform-dist (loop for i below n collect i)))))
+         (tau (sample (uniform-dist (loop :for i :below n :collect i)))))
     (dotimes (i n) (observe (poisson (if (< i tau) l1 l2)) (aref counts i)))
     (list l1 l2 tau)))
 
@@ -236,7 +236,7 @@ model with tau summed out, and the exact answer."
     (format t "  ~d days, mean ~,2f messages a day, prior rate alpha = 1/mean = ~,4f~%" n (/ 1 alpha) alpha)
     (multiple-value-bind (ptau m1 m2) (%sms-exact counts alpha)
       (let* ((mode (position (reduce #'max ptau) ptau))
-             (e-tau (loop for p in ptau for i from 0 sum (* p i))))
+             (e-tau (loop :for p :in ptau :for i :from 0 :sum (* p i))))
         (format t "~%  exact: E[lambda_1] ~,3f  E[lambda_2] ~,3f  E[tau] ~,2f  P(tau = ~d) = ~,3f~%" m1 m2 e-tau mode (reduce #'max ptau))
         (format t "         P(tau in 43..45) = ~,3f~%" (+ (nth 43 ptau) (nth 44 ptau) (nth 45 ptau)))))
     (flet ((show (name s)
@@ -258,14 +258,14 @@ model with tau summed out, and the exact answer."
                                                :gradient :vector-reverse-mode))
                (ptau (let ((acc (make-list n :initial-element 0d0)))
                        (dolist (r s)
-                         (let ((p (%softmax-list (loop for i below n
-                                                       collect (- (+ (* (aref p1 i) (log (first r))) (* (aref p2 i) (log (second r))))
+                         (let ((p (%softmax-list (loop :for i :below n
+                                                       :collect (- (+ (* (aref p1 i) (log (first r))) (* (aref p2 i) (log (second r))))
                                                                   (+ (* (aref tt i) (first r)) (* (aref tail i) (second r))))))))
                            (setf acc (mapcar #'+ acc p))))
                        (mapcar (lambda (v) (/ v (length s))) acc))))
           (show "NUTS with tau summed out" s)
           (format t "    P(tau | data) from the draws: E[tau] ~,2f, max ~,3f at ~d~%"
-                  (loop for p in ptau for i from 0 sum (* p i)) (reduce #'max ptau) (position (reduce #'max ptau) ptau))
+                  (loop :for p :in ptau :for i :from 0 :sum (* p i)) (reduce #'max ptau) (position (reduce #'max ptau) ptau))
           s)))))
 
 ;;; ------------------------------------------------------------------
@@ -279,7 +279,7 @@ model with tau summed out, and the exact answer."
     (observe (binomial nb pb) xb)
     (list pa pb ($- pa pb))))
 
-(defun %binomial-draw (n p) (loop repeat n count (< (random 1d0) p)))
+(defun %binomial-draw (n p) (loop :repeat n :count (< (random 1d0) p)))
 
 (defun ch02-ab-test (&key (seed 2))
   "Chapter 2.2: which site converts better?  Checked against the exact beta posteriors, which
@@ -289,7 +289,7 @@ are independent, so P(delta > 0) is computed from direct draws of them."
   (let* ((na 1500) (nb 750) (xa (%binomial-draw na 0.05d0)) (xb (%binomial-draw nb 0.04d0))
          (s (doquery :nuts 'ab-model (list xa na xb nb) :samples 20000 :burn-in 1000))
          (da (beta (+ 1 xa) (+ 1 (- na xa)))) (db (beta (+ 1 xb) (+ 1 (- nb xb))))
-         (exact-delta (loop repeat 100000 collect (- (draw da) (draw db)))))
+         (exact-delta (loop :repeat 100000 :collect (- (draw da) (draw db)))))
     (format t "  site A: ~d of ~d converted (~,4f);  site B: ~d of ~d (~,4f)~%" xa na (/ xa (float na)) xb nb (/ xb (float nb)))
     (report "posterior (NUTS)" s '("p_A" "p_B" "delta = p_A - p_B") :digits 4)
     (let ((d (%column-of s 2)))
@@ -313,7 +313,7 @@ flips gives this binomial exactly (the book's model has the flips as 200 latent 
   (%seed seed)
   (%banner "Chapter 2: the privacy algorithm")
   (let* ((s (doquery :nuts 'privacy-model (list yes n) :samples 8000 :burn-in 1000))
-         (m 2000) (grid (loop for i from 0 below m collect (/ (+ i 0.5d0) m)))
+         (m 2000) (grid (loop :for i :from 0 :below m :collect (/ (+ i 0.5d0) m)))
          (w (mapcar (lambda (p) (exp (log-pdf (binomial n (+ (* 0.5d0 p) 0.25d0)) yes))) grid))
          (tot (reduce #'+ w))
          (gm (/ (reduce #'+ (mapcar #'* grid w)) tot))
@@ -332,8 +332,8 @@ flips gives this binomial exactly (the book's model has the flips as 200 latent 
   (with-open-file (in (data-file "challenger_data.csv"))
     (read-line in)
     (let ((temps '()) (dmg '()))
-      (loop for line = (read-line in nil) while line
-            do (let* ((f (%split-csv-line line)) (tp (%parse-number (second f))) (d (%parse-number (third f))))
+      (loop :for line := (read-line in nil) :while line
+            :do (let* ((f (%split-csv-line line)) (tp (%parse-number (second f))) (d (%parse-number (third f))))
                  (when (and tp d) (push tp temps) (push d dmg))))
       (values (nreverse temps) (nreverse dmg)))))
 
@@ -353,14 +353,14 @@ exp(beta t + alpha))).  Returns (alpha beta)."
       (setf (aref m i n) (float (elt b i) 1d0)))
     (dotimes (c n)
       (let ((p c))
-        (loop for r from (1+ c) below n when (> (abs (aref m r c)) (abs (aref m p c))) do (setf p r))
+        (loop :for r :from (1+ c) :below n :when (> (abs (aref m r c)) (abs (aref m p c))) :do (setf p r))
         (dotimes (j (1+ n)) (rotatef (aref m c j) (aref m p j)))
-        (loop for r from (1+ c) below n
-              do (let ((f (/ (aref m r c) (aref m c c))))
-                   (loop for j from c to n do (decf (aref m r j) (* f (aref m c j))))))))
+        (loop :for r :from (1+ c) :below n
+              :do (let ((f (/ (aref m r c) (aref m c c))))
+                   (loop :for j :from c :to n :do (decf (aref m r j) (* f (aref m c j))))))))
     (let ((x (make-array n :element-type 'double-float)))
-      (loop for i from (1- n) downto 0
-            do (setf (aref x i) (/ (- (aref m i n) (loop for j from (1+ i) below n sum (* (aref m i j) (aref x j)))) (aref m i i))))
+      (loop :for i :from (1- n) :downto 0
+            :do (setf (aref x i) (/ (- (aref m i n) (loop :for j :from (1+ i) :below n :sum (* (aref m i j) (aref x j)))) (aref m i i))))
       (coerce x 'list))))
 
 (defun %logistic-ml (columns y)
@@ -368,12 +368,12 @@ exp(beta t + alpha))).  Returns (alpha beta)."
   (let* ((k (1+ (length columns))) (b (make-list k :initial-element 0d0))
          (rows (apply #'mapcar (lambda (&rest xs) (cons 1d0 xs)) columns)))
     (dotimes (it 30 b)
-      (let ((grad (make-list k :initial-element 0d0)) (hess (loop repeat k collect (make-list k :initial-element 0d0))))
-        (loop for r in rows for yi in y
-              do (let* ((p (/ 1d0 (+ 1d0 (exp (- (loop for bj in b for x in r sum (* bj x)))))))
+      (let ((grad (make-list k :initial-element 0d0)) (hess (loop :repeat k :collect (make-list k :initial-element 0d0))))
+        (loop :for r :in rows :for yi :in y
+              :do (let* ((p (/ 1d0 (+ 1d0 (exp (- (loop :for bj :in b :for x :in r :sum (* bj x)))))))
                         (w (* p (- 1d0 p))))
-                   (loop for x in r for g on grad do (incf (car g) (* x (- yi p))))
-                   (loop for hrow in hess for xi in r do (loop for h on hrow for xj in r do (incf (car h) (* w xi xj))))))
+                   (loop :for x :in r :for g :on grad :do (incf (car g) (* x (- yi p))))
+                   (loop :for hrow :in hess :for xi :in r :do (loop :for h :on hrow :for xj :in r :do (incf (car h) (* w xi xj))))))
         (setf b (mapcar #'+ b (%gauss-solve hess grad)))))))
 
 (defun ch02-challenger (&key (seed 4))
@@ -436,7 +436,7 @@ maximum-likelihood (EM) fit and the cluster membership of a few values is shown.
   (%banner "Chapter 3: a two-component mixture (mixture_data.csv)")
   (let* ((xs (%read-numbers "mixture_data.csv"))
          (s (doquery :nuts 'normal-mixture (list (%vec xs)) :samples 4000 :burn-in 1500 :gradient :vector-reverse-mode))
-         (em (%em-two-normals xs)) (post (loop for i below 5 collect (%mean (%column-of s i)))))
+         (em (%em-two-normals xs)) (post (loop :for i :below 5 :collect (%mean (%column-of s i)))))
     (format t "  ~d points, range ~,0f to ~,0f~%" (length xs) (reduce #'min xs) (reduce #'max xs))
     (report "posterior" s '("p (cluster 1)" "mu_1" "mu_2" "sigma_1" "sigma_2") :digits 2)
     (format t "~%  EM maximum likelihood:  p ~,3f  mu ~,2f ~,2f  sigma ~,2f ~,2f~%" (first em) (second em) (third em) (fourth em) (fifth em))
@@ -461,8 +461,8 @@ sqrt(lambda / N) sqrt(2 / pi) (the mean absolute value of a normal with that sd)
   (dolist (n '(1 10 100 1000 10000))
     (let* ((pd (poisson lambda-true))
            (reps (if (<= n 1000) 400 100))
-           (errs (loop repeat reps
-                       collect (abs (- (/ (loop repeat n sum (draw pd)) (float n 1d0)) lambda-true)))))
+           (errs (loop :repeat reps
+                       :collect (abs (- (/ (loop :repeat n :sum (draw pd)) (float n 1d0)) lambda-true)))))
       (format t "  ~7d ~12,4f ~9,4f ~12,3f~%" n (%mean errs) (* (sqrt (/ lambda-true n)) (sqrt (/ 2 pi))) (reduce #'max errs))))
   (values))
 
@@ -480,7 +480,7 @@ posterior is beta(1 + ups, 1 + downs), whose quantiles are estimated from 100000
                   ("1000 up, 400 down" 1000 400)))
          (rows (mapcar (lambda (it)
                          (destructuring-bind (name u d) it
-                           (let ((draws (loop repeat 100000 collect (draw (beta (+ 1 u) (+ 1 d))))))
+                           (let ((draws (loop :repeat 100000 :collect (draw (beta (+ 1 u) (+ 1 d))))))
                              (list name u d (/ u (float (max 1 (+ u d)))) (quantile draws 0.05d0)))))
                        items)))
     (format t "  ~20a raw fraction   5% lower bound   exact posterior mean~%" "item")
@@ -526,8 +526,8 @@ Bayes action (the bid minimising posterior expected loss) at several risk levels
     (format t "~%  risk of overbidding   Bayes action (bid)   expected loss at that bid~%")
     (dolist (risk '(30000d0 54000d0 78000d0 102000d0 126000d0 150000d0))
       (let ((best nil) (best-loss nil))
-        (loop for g from 5000d0 to 50000d0 by 50d0
-              do (let ((l (/ (loop for tp in s sum (%showdown-loss g tp risk)) (length s))))
+        (loop :for g :from 5000d0 :to 50000d0 :by 50d0
+              :do (let ((l (/ (loop :for tp :in s :sum (%showdown-loss g tp risk)) (length s))))
                    (when (or (null best-loss) (< l best-loss)) (setf best g best-loss l))))
         (format t "  ~16d ~19d ~22d~%" (round risk) (round best) (round best-loss))))
     (format t "~%  (a bid that minimises squared error would be the posterior mean, ~d, whatever the risk)~%" (round (%mean s)))
@@ -555,10 +555,10 @@ Returns (alpha beta std)."
   (%seed seed)
   (%banner "Chapter 5: stock returns, a loss that punishes wrong signs (simulated data)")
   (let* ((n 100)
-         (xs (loop repeat n collect (* 0.025d0 (%randn))))
+         (xs (loop :repeat n :collect (* 0.025d0 (%randn))))
          (ys (mapcar (lambda (x) (+ (* 0.5d0 x) (* 0.01d0 (%randn)))) xs))
          (mx (%mean xs)) (my (%mean ys))
-         (ls-slope (/ (loop for x in xs for y in ys sum (* (- x mx) (- y my))) (loop for x in xs sum (expt (- x mx) 2))))
+         (ls-slope (/ (loop :for x :in xs :for y :in ys :sum (* (- x mx) (- y my))) (loop :for x :in xs :sum (expt (- x mx) 2))))
          (ls-int (- my (* ls-slope mx)))
          (s (doquery :nuts 'stock-regression (list (%vec xs) (%vec ys)) :samples 4000 :burn-in 1500
                                              :gradient :vector-reverse-mode))
@@ -569,8 +569,8 @@ Returns (alpha beta std)."
     (dolist (sig '(-0.05d0 -0.025d0 -0.01d0 -0.002d0 0d0 0.002d0 0.01d0 0.025d0 0.05d0))
       (let* ((outcomes (mapcar (lambda (r e) (+ (first r) (* (second r) sig) e)) s noise))
              (best nil) (best-loss nil))
-        (loop for pred from -0.08d0 to 0.08d0 by 0.0005d0
-              do (let ((l (/ (loop for o in outcomes sum (%stock-loss o pred)) (length outcomes))))
+        (loop :for pred :from -0.08d0 :to 0.08d0 :by 0.0005d0
+              :do (let ((l (/ (loop :for o :in outcomes :sum (%stock-loss o pred)) (length outcomes))))
                    (when (or (null best-loss) (< l best-loss)) (setf best pred best-loss l))))
         (format t "  ~7,3f ~21,4f ~25,4f ~22,3f~%" sig (+ ls-int (* ls-slope sig)) best (%frac #'plusp outcomes))))
     s))
@@ -589,14 +589,14 @@ probabilities PROBS.  Returns (values regret pulls-of-the-best-arm wins-per-arm 
       (let ((arm (ecase strategy
                    (:random (random k))
                    (:greedy (let ((u (position 0 tries)))
-                              (or u (position (reduce #'max (loop for i below k collect (/ (aref wins i) (float (aref tries i)))))
-                                              (loop for i below k collect (/ (aref wins i) (float (aref tries i)))))))) 
+                              (or u (position (reduce #'max (loop :for i :below k :collect (/ (aref wins i) (float (aref tries i)))))
+                                              (loop :for i :below k :collect (/ (aref wins i) (float (aref tries i)))))))) 
                    (:epsilon (let ((u (position 0 tries)))
                                (cond (u u)
                                      ((< (random 1d0) 0.1d0) (random k))
-                                     (t (let ((rates (loop for i below k collect (/ (aref wins i) (float (aref tries i))))))
+                                     (t (let ((rates (loop :for i :below k :collect (/ (aref wins i) (float (aref tries i))))))
                                           (position (reduce #'max rates) rates))))))
-                   (:thompson (let ((draws (loop for i below k collect (draw (beta (+ 1 (aref wins i)) (+ 1 (- (aref tries i) (aref wins i))))))))
+                   (:thompson (let ((draws (loop :for i :below k :collect (draw (beta (+ 1 (aref wins i)) (+ 1 (- (aref tries i) (aref wins i))))))))
                                 (position (reduce #'max draws) draws))))))
         (incf (aref tries arm))
         (when (< (random 1d0) (nth arm probs)) (incf (aref wins arm)))
@@ -621,7 +621,7 @@ repeated plays, for four strategies; and the posterior left by one Thompson-samp
     (format t "~%  one Thompson-sampling run (regret ~,1f):~%  arm  true p   pulls   wins   posterior mean   95% interval~%" regret)
     (dotimes (i (length probs))
       (let* ((a (+ 1 (aref wins i))) (b (+ 1 (- (aref tries i) (aref wins i))))
-             (draws (loop repeat 20000 collect (draw (beta a b)))))
+             (draws (loop :repeat 20000 :collect (draw (beta a b)))))
         (format t "  ~3d ~7,2f ~7d ~6d ~14,3f   [~,3f, ~,3f]~%" i (nth i probs) (aref tries i) (aref wins i)
                 (/ a (+ a b 0d0)) (quantile draws 0.025d0) (quantile draws 0.975d0))))
     (values)))
