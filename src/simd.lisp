@@ -28,8 +28,8 @@
       (error () nil))))
 
 (defvar *use-simd* t
-  "T to use the best SIMD kernels this machine has, :SSE2 to use the SSE2 kernels even where AVX2 and
-FMA are there, NIL for the scalar loops.")
+  "T (or :AVX2) to use the best SIMD kernels this machine has, :SSE2 to use the SSE2 kernels even where
+AVX2 and FMA are there, NIL for the scalar loops.")
 
 (defvar *simd-best* nil
   "The best kernel level of this machine: :AVX2, :SSE2 or NIL.  Set by DETECT-SIMD-LEVEL.")

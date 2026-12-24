@@ -326,8 +326,19 @@ when an argument array holds nodes."
 ;;; has them, otherwise the SSE2 versions of src/simd.lisp, otherwise the scalar loops above.  (%SIMD-LEVEL)
 ;;; tells which, from *USE-SIMD* and the CPU.  NT and TN run along the C dimension, so they stay on a
 ;;; narrower kernel, or scalar, when C is too small to fill a vector.
+;;;
+;;; The SIMD kernels read B in strips of 8 to 16 columns, a row of B apart.  When B is large each step
+;;; lands on another page and another cache line, and the kernels are slower than the scalar loop.  So a
+;;; large NN product is cut into panels of 256 rows of B by 64 columns (128 kilobytes, which stay in the
+;;; cache for all the rows of A), copied into small arrays; the sums over the inner dimension are
+;;; still taken in the same order.  A large TN product is the NN product with the transpose of A.
 
-(defun %mm-nn (a b y r k c)
+(defparameter *mm-panel-k* 256 "Rows of B in a panel of the blocked NN product.")
+(defparameter *mm-panel-n* 64 "Columns of B in a panel of the blocked NN product.")
+(defparameter *mm-block-threshold* 65536
+  "The products with a matrix B (K by C) of more elements than this are cut into panels.")
+
+(defun %mm-nn-direct (a b y r k c)
   "Y (R by C) += A (R by K) B (K by C), all row-major."
   #+vipassana-sse2
   (let ((level (%simd-level)))
@@ -335,6 +346,46 @@ when an argument array holds nodes."
           (level (%simd-mm-nn a b y r k c))
           (t (%mm-nn-scalar a b y r k c))))
   #-vipassana-sse2 (%mm-nn-scalar a b y r k c))
+
+(defun %mm-nn-blocked (a b y r k c)
+  "The same as %MM-NN-DIRECT, in panels of B (see above)."
+  (declare (type %dvec a b y) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
+  (let* ((pk (min k (the %dim *mm-panel-k*))) (pn (min c (the %dim *mm-panel-n*)))
+         (ap (make-array (* r pk) :element-type 'double-float))
+         (bp (make-array (* pk pn) :element-type 'double-float))
+         (yp (make-array (* r pn) :element-type 'double-float)))
+    (declare (type %dim pk pn) (type %dvec ap bp yp))
+    (loop :for l0 :of-type %dim :from 0 :below k :by pk
+          :do (let ((kk (min pk (- k l0))))
+                (declare (type %dim kk))
+                ;; the columns l0 .. l0+kk-1 of A, as an R by KK array
+                (dotimes (i r)
+                  (let ((so (+ (the %dim (* i k)) l0)) (to (* i kk)))
+                    (declare (type %dim so to))
+                    (dotimes (l kk) (setf (aref ap (+ to l)) (aref a (+ so l))))))
+                (loop :for j0 :of-type %dim :from 0 :below c :by pn
+                      :do (let ((nn (min pn (- c j0))))
+                            (declare (type %dim nn))
+                            (dotimes (l kk)
+                              (let ((so (+ (the %dim (* (+ l0 l) c)) j0)) (to (* l nn)))
+                                (declare (type %dim so to))
+                                (dotimes (j nn) (setf (aref bp (+ to j)) (aref b (+ so j))))))
+                            (dotimes (i r)
+                              (let ((so (+ (the %dim (* i c)) j0)) (to (* i nn)))
+                                (declare (type %dim so to))
+                                (dotimes (j nn) (setf (aref yp (+ to j)) (aref y (+ so j))))))
+                            (%mm-nn-direct ap bp yp r kk nn)
+                            (dotimes (i r)
+                              (let ((to (+ (the %dim (* i c)) j0)) (so (* i nn)))
+                                (declare (type %dim so to))
+                                (dotimes (j nn) (setf (aref y (+ to j)) (aref yp (+ so j))))))))))
+    nil))
+
+(defun %mm-nn (a b y r k c)
+  "Y (R by C) += A (R by K) B (K by C), all row-major."
+  (if (and (%simd-level) (> (* k c) (the fixnum *mm-block-threshold*)))
+      (%mm-nn-blocked a b y r k c)
+      (%mm-nn-direct a b y r k c)))
 
 (defun %mm-nt (g b adj r k c)
   "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products."
@@ -345,7 +396,7 @@ when an argument array holds nodes."
           (t (%mm-nt-scalar g b adj r k c))))
   #-vipassana-sse2 (%mm-nt-scalar g b adj r k c))
 
-(defun %mm-tn (a g adj r k c)
+(defun %mm-tn-direct (a g adj r k c)
   "ADJ (K by C) += A' G where A is R by K and G is R by C."
   #+vipassana-sse2
   (let ((level (%simd-level)))
@@ -353,6 +404,22 @@ when an argument array holds nodes."
           ((and level (>= c 4)) (%simd-mm-tn a g adj r k c))
           (t (%mm-tn-scalar a g adj r k c))))
   #-vipassana-sse2 (%mm-tn-scalar a g adj r k c))
+
+(defun %mm-tn (a g adj r k c)
+  "ADJ (K by C) += A' G where A is R by K and G is R by C."
+  (if (and (%simd-level) (> (* k c) (the fixnum *mm-block-threshold*)))
+      (let ((at (make-array (* k r) :element-type 'double-float)))
+        (declare (type %dvec a g adj at) (type %dim r k c))
+        ;; the transpose of A, K by R, and then ADJ += A' G as an NN product
+        (let ((tr (lambda ()
+                    (locally (declare (optimize (speed 3) (safety 0) (debug 0)))
+                      (dotimes (i r)
+                        (let ((so (* i k)))
+                          (declare (type %dim so))
+                          (dotimes (l k) (setf (aref at (+ (the %dim (* l r)) i)) (aref a (+ so l))))))))))
+          (funcall tr))
+        (%mm-nn at g adj k r c))
+      (%mm-tn-direct a g adj r k c)))
 
 
 (defun %vmatmul (a b)
