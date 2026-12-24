@@ -64,6 +64,29 @@ DIMS (a list, or one number for a vector)."
               out)
             (%plain-array y dims))))))
 
+;;; The loops of $ADD-BIAS, typed so that the arithmetic is not generic.
+
+(defun %add-bias-rows (xm xb y r c)
+  "Y (R by C) = XM (R by C) with the vector XB added to every row."
+  (declare (type %dvec xm xb y) (type %dim r c) (optimize (speed 3) (safety 0) (debug 0)))
+  (dotimes (i r)
+    (let ((o (* i c)))
+      (declare (type %dim o))
+      (dotimes (j c) (setf (aref y (+ o j)) (+ (aref xm (+ o j)) (aref xb j)))))))
+
+(defun %add-into (adj g n)
+  "ADJ[k] += G[k] for k below N."
+  (declare (type %dvec adj g) (type %dim n) (optimize (speed 3) (safety 0) (debug 0)))
+  (dotimes (k n) (incf (aref adj k) (aref g k))))
+
+(defun %add-column-sums (adj g r c)
+  "ADJ[j] += the sum over the rows i of G[i, j], the rows taken in order."
+  (declare (type %dvec adj g) (type %dim r c) (optimize (speed 3) (safety 0) (debug 0)))
+  (dotimes (i r)
+    (let ((o (* i c)))
+      (declare (type %dim o))
+      (dotimes (j c) (incf (aref adj j) (aref g (+ o j)))))))
+
 (defun $add-bias (m b)
   "The matrix M (rows x columns) with the vector B (one number per column) added to every row."
   (multiple-value-bind (xm cm om dm) (%operand m)
@@ -73,22 +96,19 @@ DIMS (a list, or one number for a vector)."
       (unless (and xm xb (= (length dm) 2) (= (length db) 1) (= (second dm) (first db)))
         (error "$ADD-BIAS needs a matrix and a vector with one element per column"))
       (destructuring-bind (r c) dm
+        (declare (type %dim r c))
         (let ((y (make-array (* r c) :element-type 'double-float)))
           (declare (type %dvec xm xb y))
-          (dotimes (i r)
-            (dotimes (j c)
-              (setf (aref y (+ (* i c) j)) (+ (aref xm (+ (* i c) j)) (aref xb j)))))
+          (%add-bias-rows xm xb y r c)
           (if (or om ob)
               (let ((out (%new-vnode y dm)))
                 (%on-tape
                  (lambda ()
                    (let ((g (vnode-adjoint out)))
                      (when om
-                       (let ((adj (vnode-adjoint om))) (dotimes (k (* r c)) (incf (aref adj k) (aref g k)))))
+                       (let ((adj (vnode-adjoint om))) (%add-into adj g (* r c))))
                      (when ob
-                       (let ((adj (vnode-adjoint ob)))
-                         (dotimes (i r)
-                           (dotimes (j c) (incf (aref adj j) (aref g (+ (* i c) j))))))))))
+                       (%add-column-sums (vnode-adjoint ob) g r c)))))
                 out)
               (%plain-array y dm)))))))
 

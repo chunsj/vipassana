@@ -35,6 +35,10 @@
      (declare (type sb-simd-sse2:f64.2 ,@names))
      ,@body))
 
+(defmacro %acc+ (acc a b)
+  "ACC += A * B on F64.2 values (multiply, round, add, round: the same as the scalar code)."
+  `(setf ,acc (sb-simd-sse2:f64.2+ ,acc (sb-simd-sse2:f64.2* ,a ,b))))
+
 (defun %simd-mm-nn (a b y r k c)
   "Y (R by C) += A (R by K) B (K by C), all row-major.  Tiles of 2 rows by 8 columns are summed over
 the whole inner dimension in registers, in the order of the scalar loop (y + a0 b0 + a1 b1 + ...), so
@@ -112,42 +116,146 @@ that for finite numbers the result is the same as the scalar kernel's."
     nil))
 
 (defun %simd-mm-nt (g b adj r k c)
-  "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products."
+  "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products.  Each dot product keeps the
+scalar kernel's two partial sums (even and odd columns, an odd last column going to the even one), so
+the results are the same; tiles of 2 rows of G by 4 rows of B are formed together to save loads."
   (declare (type %dvec g b adj) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
-  (let ((cv (* 2 (the %dim (floor c 2)))))
-    (declare (type %dim cv))
-    (dotimes (i r)
-      (let ((go (* i c)))
-        (declare (type %dim go))
-        (dotimes (l k)
-          (let ((bo (* l c)) (acc (sb-simd-sse2:f64.2-broadcast 0d0)))
-            (declare (type %dim bo))
-            (loop :for j :of-type %dim :from 0 :below cv :by 2
-                  :do (setf acc (sb-simd-sse2:f64.2+ acc (sb-simd-sse2:f64.2* (sb-simd-sse2:f64.2-aref g (+ go j))
-                                                      (sb-simd-sse2:f64.2-aref b (+ bo j))))))
-            (multiple-value-bind (s0 s1) (sb-simd-sse2:f64.2-values acc)
-              (declare (type double-float s0 s1))
-              (when (< cv c) (incf s0 (* (aref g (+ go cv)) (aref b (+ bo cv)))))
-              (incf (aref adj (+ (* i k) l)) (+ s0 s1)))))))))
+  (let ((cv (* 2 (the %dim (floor c 2)))) (r2 (* 2 (the %dim (floor r 2)))) (k4 (* 4 (the %dim (floor k 4)))))
+    (declare (type %dim cv r2 k4))
+    (macrolet ((fin (acc ii ll)
+                 ;; add the dot product held in ACC (and an odd last column) to ADJ[ii, ll]
+                 `(multiple-value-bind (s0 s1) (sb-simd-sse2:f64.2-values ,acc)
+                    (declare (type double-float s0 s1))
+                    (when (< cv c)
+                      (incf s0 (* (aref g (+ (the %dim (* ,ii c)) cv)) (aref b (+ (the %dim (* ,ll c)) cv)))))
+                    (incf (aref adj (+ (the %dim (* ,ii k)) ,ll)) (+ s0 s1))))
+               (single (ii ll)
+                 `(let ((go (* ,ii c)) (bo (* ,ll c)) (acc (sb-simd-sse2:f64.2-broadcast 0d0)))
+                    (declare (type %dim go bo) (type sb-simd-sse2:f64.2 acc))
+                    (loop :for j :of-type %dim :from 0 :below cv :by 2
+                          :do (%acc+ acc (sb-simd-sse2:f64.2-aref g (+ go j)) (sb-simd-sse2:f64.2-aref b (+ bo j))))
+                    (fin acc ,ii ,ll))))
+      ;; tiles
+      (loop :for i :of-type %dim :from 0 :below r2 :by 2
+            :do (let ((go0 (* i c)) (go1 (* (+ i 1) c)))
+                  (declare (type %dim go0 go1))
+                  (loop :for l :of-type %dim :from 0 :below k4 :by 4
+                        :do (let ((bo0 (* l c)) (bo1 (* (+ l 1) c)) (bo2 (* (+ l 2) c)) (bo3 (* (+ l 3) c))
+                                  (a00 (sb-simd-sse2:f64.2-broadcast 0d0)) (a01 (sb-simd-sse2:f64.2-broadcast 0d0))
+                                  (a02 (sb-simd-sse2:f64.2-broadcast 0d0)) (a03 (sb-simd-sse2:f64.2-broadcast 0d0))
+                                  (a10 (sb-simd-sse2:f64.2-broadcast 0d0)) (a11 (sb-simd-sse2:f64.2-broadcast 0d0))
+                                  (a12 (sb-simd-sse2:f64.2-broadcast 0d0)) (a13 (sb-simd-sse2:f64.2-broadcast 0d0)))
+                              (declare (type %dim bo0 bo1 bo2 bo3)
+                                       (type sb-simd-sse2:f64.2 a00 a01 a02 a03 a10 a11 a12 a13))
+                              (loop :for j :of-type %dim :from 0 :below cv :by 2
+                                    :do (let ((g0 (sb-simd-sse2:f64.2-aref g (+ go0 j)))
+                                              (g1 (sb-simd-sse2:f64.2-aref g (+ go1 j)))
+                                              (b0 (sb-simd-sse2:f64.2-aref b (+ bo0 j)))
+                                              (b1 (sb-simd-sse2:f64.2-aref b (+ bo1 j)))
+                                              (b2 (sb-simd-sse2:f64.2-aref b (+ bo2 j)))
+                                              (b3 (sb-simd-sse2:f64.2-aref b (+ bo3 j))))
+                                          (declare (type sb-simd-sse2:f64.2 g0 g1 b0 b1 b2 b3))
+                                          (%acc+ a00 g0 b0) (%acc+ a01 g0 b1) (%acc+ a02 g0 b2) (%acc+ a03 g0 b3)
+                                          (%acc+ a10 g1 b0) (%acc+ a11 g1 b1) (%acc+ a12 g1 b2) (%acc+ a13 g1 b3)))
+                              (fin a00 i l) (fin a01 i (+ l 1)) (fin a02 i (+ l 2)) (fin a03 i (+ l 3))
+                              (fin a10 (+ i 1) l) (fin a11 (+ i 1) (+ l 1)) (fin a12 (+ i 1) (+ l 2)) (fin a13 (+ i 1) (+ l 3))))
+                  ;; the remaining rows of B for these two rows of G
+                  (loop :for l :of-type %dim :from k4 :below k
+                        :do (single i l) (single (+ i 1) l))))
+      ;; a last row of G
+      (loop :for i :of-type %dim :from r2 :below r
+            :do (dotimes (l k) (single i l))))
+    nil))
 
 (defun %simd-mm-tn (a g adj r k c)
-  "ADJ (K by C) += A' G where A is R by K and G is R by C."
+  "ADJ (K by C) += A' G where A is R by K and G is R by C.  Tiles of 2 rows of ADJ by 8 columns are
+summed over all R rows of A and G in registers, in increasing order of the row, which is the order of
+the scalar loop.  Unlike the scalar kernel this does not skip zeros of A, so the two differ only when
+G has non-finite entries."
   (declare (type %dvec a g adj) (type %dim r k c) (optimize (speed 3) (safety 0) (debug 0)))
-  (let ((cv (* 2 (the %dim (floor c 2)))))
-    (declare (type %dim cv))
-    (dotimes (i r)
-      (let ((go (* i c)) (ao (* i k)))
-        (declare (type %dim go ao))
-        (dotimes (l k)
-          (let ((ail (aref a (+ ao l))) (jo (* l c)))
-            (declare (type double-float ail) (type %dim jo))
-            (unless (zerop ail)
-              (let ((av (sb-simd-sse2:f64.2-broadcast ail)))
-                (loop :for j :of-type %dim :from 0 :below cv :by 2
-                      :do (setf (sb-simd-sse2:f64.2-aref adj (+ jo j))
-                                (sb-simd-sse2:f64.2+ (sb-simd-sse2:f64.2-aref adj (+ jo j))
-                                        (sb-simd-sse2:f64.2* av (sb-simd-sse2:f64.2-aref g (+ go j))))))
-                (loop :for j :of-type %dim :from cv :below c
-                      :do (incf (aref adj (+ jo j)) (* ail (aref g (+ go j)))))))))))))
+  (let ((k2 (* 2 (the %dim (floor k 2)))) (c8 (* 8 (the %dim (floor c 8)))) (c2 (* 2 (the %dim (floor c 2)))))
+    (declare (type %dim k2 c8 c2))
+    ;; two rows of ADJ at a time
+    (loop :for l :of-type %dim :from 0 :below k2 :by 2
+          :do (let ((o0 (* l c)) (o1 (* (+ l 1) c)))
+                (declare (type %dim o0 o1))
+                (loop :for j :of-type %dim :from 0 :below c8 :by 8
+                      :do (%with-f64.2-accumulators
+                              (s00 s01 s02 s03 s10 s11 s12 s13)
+                              ((sb-simd-sse2:f64.2-aref adj (+ o0 j)) (sb-simd-sse2:f64.2-aref adj (+ o0 j 2))
+                               (sb-simd-sse2:f64.2-aref adj (+ o0 j 4)) (sb-simd-sse2:f64.2-aref adj (+ o0 j 6))
+                               (sb-simd-sse2:f64.2-aref adj (+ o1 j)) (sb-simd-sse2:f64.2-aref adj (+ o1 j 2))
+                               (sb-simd-sse2:f64.2-aref adj (+ o1 j 4)) (sb-simd-sse2:f64.2-aref adj (+ o1 j 6)))
+                            (dotimes (i r)
+                              (let* ((ai (+ l (the %dim (* i k)))) (gb (+ j (the %dim (* i c))))
+                                     (a0 (sb-simd-sse2:f64.2-broadcast (aref a ai)))
+                                     (a1 (sb-simd-sse2:f64.2-broadcast (aref a (+ ai 1))))
+                                     (g0 (sb-simd-sse2:f64.2-aref g gb)) (g1 (sb-simd-sse2:f64.2-aref g (+ gb 2)))
+                                     (g2 (sb-simd-sse2:f64.2-aref g (+ gb 4))) (g3 (sb-simd-sse2:f64.2-aref g (+ gb 6))))
+                                (declare (type %dim ai gb) (type sb-simd-sse2:f64.2 a0 a1 g0 g1 g2 g3))
+                                (%acc+ s00 a0 g0) (%acc+ s01 a0 g1) (%acc+ s02 a0 g2) (%acc+ s03 a0 g3)
+                                (%acc+ s10 a1 g0) (%acc+ s11 a1 g1) (%acc+ s12 a1 g2) (%acc+ s13 a1 g3)))
+                            (setf (sb-simd-sse2:f64.2-aref adj (+ o0 j)) s00
+                                  (sb-simd-sse2:f64.2-aref adj (+ o0 j 2)) s01
+                                  (sb-simd-sse2:f64.2-aref adj (+ o0 j 4)) s02
+                                  (sb-simd-sse2:f64.2-aref adj (+ o0 j 6)) s03
+                                  (sb-simd-sse2:f64.2-aref adj (+ o1 j)) s10
+                                  (sb-simd-sse2:f64.2-aref adj (+ o1 j 2)) s11
+                                  (sb-simd-sse2:f64.2-aref adj (+ o1 j 4)) s12
+                                  (sb-simd-sse2:f64.2-aref adj (+ o1 j 6)) s13)))
+                (loop :for j :of-type %dim :from c8 :below c2 :by 2
+                      :do (%with-f64.2-accumulators
+                              (s0 s1)
+                              ((sb-simd-sse2:f64.2-aref adj (+ o0 j)) (sb-simd-sse2:f64.2-aref adj (+ o1 j)))
+                            (dotimes (i r)
+                              (let* ((ai (+ l (the %dim (* i k))))
+                                     (gv (sb-simd-sse2:f64.2-aref g (+ j (the %dim (* i c))))))
+                                (declare (type %dim ai))
+                                (%acc+ s0 (sb-simd-sse2:f64.2-broadcast (aref a ai)) gv)
+                                (%acc+ s1 (sb-simd-sse2:f64.2-broadcast (aref a (+ ai 1))) gv)))
+                            (setf (sb-simd-sse2:f64.2-aref adj (+ o0 j)) s0
+                                  (sb-simd-sse2:f64.2-aref adj (+ o1 j)) s1)))
+                (when (< c2 c)
+                  (let ((s0 (aref adj (+ o0 c2))) (s1 (aref adj (+ o1 c2))))
+                    (declare (type double-float s0 s1))
+                    (dotimes (i r)
+                      (let ((ai (+ l (the %dim (* i k)))) (gv (aref g (+ c2 (the %dim (* i c))))))
+                        (declare (type %dim ai))
+                        (setf s0 (+ s0 (* (aref a ai) gv)) s1 (+ s1 (* (aref a (+ ai 1)) gv)))))
+                    (setf (aref adj (+ o0 c2)) s0 (aref adj (+ o1 c2)) s1)))))
+    ;; a last single row of ADJ
+    (when (< k2 k)
+      (let ((o (* k2 c)))
+        (declare (type %dim o))
+        (loop :for j :of-type %dim :from 0 :below c8 :by 8
+              :do (%with-f64.2-accumulators
+                      (s0 s1 s2 s3)
+                      ((sb-simd-sse2:f64.2-aref adj (+ o j)) (sb-simd-sse2:f64.2-aref adj (+ o j 2))
+                       (sb-simd-sse2:f64.2-aref adj (+ o j 4)) (sb-simd-sse2:f64.2-aref adj (+ o j 6)))
+                    (dotimes (i r)
+                      (let* ((gb (+ j (the %dim (* i c))))
+                             (a0 (sb-simd-sse2:f64.2-broadcast (aref a (+ k2 (the %dim (* i k)))))))
+                        (declare (type %dim gb))
+                        (%acc+ s0 a0 (sb-simd-sse2:f64.2-aref g gb))
+                        (%acc+ s1 a0 (sb-simd-sse2:f64.2-aref g (+ gb 2)))
+                        (%acc+ s2 a0 (sb-simd-sse2:f64.2-aref g (+ gb 4)))
+                        (%acc+ s3 a0 (sb-simd-sse2:f64.2-aref g (+ gb 6)))))
+                    (setf (sb-simd-sse2:f64.2-aref adj (+ o j)) s0
+                          (sb-simd-sse2:f64.2-aref adj (+ o j 2)) s1
+                          (sb-simd-sse2:f64.2-aref adj (+ o j 4)) s2
+                          (sb-simd-sse2:f64.2-aref adj (+ o j 6)) s3)))
+        (loop :for j :of-type %dim :from c8 :below c2 :by 2
+              :do (%with-f64.2-accumulators (s0) ((sb-simd-sse2:f64.2-aref adj (+ o j)))
+                    (dotimes (i r)
+                      (%acc+ s0 (sb-simd-sse2:f64.2-broadcast (aref a (+ k2 (the %dim (* i k)))))
+                             (sb-simd-sse2:f64.2-aref g (+ j (the %dim (* i c))))))
+                    (setf (sb-simd-sse2:f64.2-aref adj (+ o j)) s0)))
+        (when (< c2 c)
+          (let ((s0 (aref adj (+ o c2))))
+            (declare (type double-float s0))
+            (dotimes (i r)
+              (setf s0 (+ s0 (* (aref a (+ k2 (the %dim (* i k)))) (aref g (+ c2 (the %dim (* i c))))))))
+            (setf (aref adj (+ o c2)) s0)))))
+    nil))
 
 )

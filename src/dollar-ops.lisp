@@ -359,16 +359,17 @@ rule (one tape entry for the whole array)."
                   (t (%arith1 #',(intern (format nil "~a-F" node-fn) (symbol-package node-fn)) #',name x
                               #',(intern (format nil "~a-V" node-fn) (symbol-package node-fn))))))))
 
-(defmacro %define-node-fn (name (v) form)
+(defmacro %define-node-fn (name (v) form &optional vector-rule)
   "NAME maps a node to a node.  FORM, with V bound to the node's value, returns
-the value of the function and its derivative."
+the value of the function and its derivative.  VECTOR-RULE, a form of the variable A, replaces the
+generic vector-node rule."
   `(progn
      (defun ,(intern (format nil "~a-D" name) (symbol-package name)) (,v)
        ,form)
      (defun ,(intern (format nil "~a-F" name) (symbol-package name)) (a)
        (%fused1-loop a ,v ,form))
      (defun ,(intern (format nil "~a-V" name) (symbol-package name)) (a)
-       (%vfused1-loop a ,v ,form))
+       ,(or vector-rule `(%vfused1-loop a ,v ,form)))
      (defun ,name (x)
        (let ((,v (node-value x)))
          (multiple-value-bind (value derivative) ,form
@@ -410,7 +411,24 @@ X >= 10, then the asymptotic series; reflection for X < 0.5)."
 (%define-node-fn %n-sin (v) (values (sin v) (cos v)))
 (%define-node-fn %n-cos (v) (values (cos v) (- (sin v))))
 (%define-node-fn %n-tan (v) (let ((r (tan v))) (values r (+ 1d0 (* r r)))))
-(%define-node-fn %n-tanh (v) (let ((r (tanh v))) (values r (- 1d0 (* r r)))))
+(defun %vtanh (a)
+  "Elementwise tanh of a vnode or array of nodes.  The derivative 1 - tanh^2 is not stored: the
+backward pass computes it, with the same arithmetic, from the values of the result."
+  (let* ((in (%vnode-of a)) (x (vnode-value in)) (n (length x))
+         (y (make-array n :element-type 'double-float)))
+    (declare (type vnode in) (type fixnum n) (type (simple-array double-float (*)) x y)
+             (optimize speed))
+    (dotimes (i n) (setf (aref y i) (tanh (aref x i))))
+    (let ((r (%new-vnode y (vnode-dims in))))
+      (%on-tape (lambda ()
+                  (let ((g (vnode-adjoint r)) (adj (vnode-adjoint in)))
+                    (declare (type (simple-array double-float (*)) g adj) (optimize speed))
+                    (dotimes (i n)
+                      (let ((v (aref y i)))
+                        (incf (aref adj i) (* (aref g i) (- 1d0 (* v v)))))))))
+      r)))
+
+(%define-node-fn %n-tanh (v) (let ((r (tanh v))) (values r (- 1d0 (* r r)))) (%vtanh a))
 (%define-node-fn %n-log1p (v) (values (%log1p v) (/ 1d0 (+ 1d0 v))))
 (%define-node-fn %n-sigmoid (v) (let ((r (%sigmoid-number v))) (values r (* r (- 1d0 r)))))
 (%define-node-fn %n-log-gamma (v) (values (log-gamma v) (digamma v)))
