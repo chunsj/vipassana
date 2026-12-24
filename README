@@ -22,7 +22,7 @@ The package is vipassana, with the nickname vp.
 The code is in src/, one file per area, loaded in the order given in vipassana.asd
 (package, base, simd, simd-avx2, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
 distributions, multivariate, runtime, more-distributions, exact-inference, hmc, nuts,
-gibbs, smc, pmcmc, advi, doquery, diagnostics, neural-networks). The top-level
+gibbs, smc, pmcmc, advi, doquery, diagnostics, neural-networks, hmm). The top-level
 vipassana.lisp lists them too and describes each, and (load "vipassana.lisp") still
 works without ASDF, loading the sources. Adding a file means adding it to
 vipassana.asd and to *vipassana-source-files* in vipassana.lisp; tests/24-source-files.lisp
@@ -133,6 +133,12 @@ Load the library first, then the file, then call its entry point:
   regression, classification, regularization, a custom loss, NUTS and ADVI posteriors,
   weight decay as a prior). Package vipassana-nn, entry point run-all (several minutes,
   mostly the two NUTS examples), or one function per example. Synthetic data.
+- market-regime-examples.lisp: market regimes and sentiment proxies from daily history (a list
+  of plists with :datecode, :index, :volume), with the hidden Markov model of src/hmm.lisp:
+  (hmm-fit obs k) by EM, hmm-filter, hmm-smooth, hmm-viterbi, hmm-simulate, hmm-stationary,
+  hmm-durations, and $hmm-loglik, the differentiable log likelihood that lets NUTS fit a
+  Bayesian HMM through (potential ...). Package vipassana-regime, entry point run-all
+  (about 15 seconds) or (analyze-market data :k 3). Simulated data for 2011-01-03 to 2026-12-23.
 - bayesian-analysis-with-python-examples.lisp: Bayesian Analysis with Python
   (Martin), PyMC models rewritten for vipassana. Package vipassana-bap, entry point
   run-all (about a minute), or one function per chapter. Uses synthetic data unless
@@ -150,7 +156,7 @@ current buffer. If that fails, set the directory yourself, for example
 Tests
 -----
 
-tests/ has 26 stand-alone scripts, each printing "failures: 0" when it passes, and a
+tests/ has 27 stand-alone scripts, each printing "failures: 0" when it passes, and a
 runner that starts each one in a fresh SBCL and prints one line per script:
 
 sbcl --script tests/run-tests.lisp            ; all of them, a few minutes

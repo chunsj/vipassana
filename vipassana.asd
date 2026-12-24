@@ -32,7 +32,8 @@
                              (:file "advi")
                              (:file "doquery")
                              (:file "diagnostics")
-                             (:file "neural-networks"))))
+                             (:file "neural-networks")
+                             (:file "hmm"))))
   :in-order-to ((test-op (test-op "vipassana/tests"))))
 
 ;;; (asdf:test-system :vipassana) runs the scripts in tests/, each in a fresh SBCL,

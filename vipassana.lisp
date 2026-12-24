@@ -103,6 +103,7 @@
 ;;;;   doquery            DOQUERY and iteration with state merging
 ;;;;   diagnostics        summaries, R-hat, ESS, WAIC and LOO
 ;;;;   neural-networks    activations, networks, optimizers, training, Bayesian networks
+;;;;   hmm                hidden Markov models: forward-backward, a differentiable likelihood, EM, Viterbi
 ;;;;
 ;;;; (load "vipassana.lisp") loads the sources, which takes a few seconds.  For fasls use
 ;;;; (asdf:load-system :vipassana), which compiles each file of src/ once.
@@ -112,7 +113,7 @@
 (defparameter *vipassana-source-files*
   '("package" "base" "simd" "simd-avx2" "numerics" "dollar-ops" "array-ops" "linalg" "optimization" "gradients"
     "distributions" "multivariate" "runtime" "more-distributions" "exact-inference" "hmc" "nuts"
-    "gibbs" "smc" "pmcmc" "advi" "doquery" "diagnostics" "neural-networks")
+    "gibbs" "smc" "pmcmc" "advi" "doquery" "diagnostics" "neural-networks" "hmm")
   "The files of src/, in load order.")
 
 (let ((here (make-pathname :name nil :type nil :version nil

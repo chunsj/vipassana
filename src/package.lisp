@@ -207,5 +207,24 @@
                      #:bnn-regression
                      #:bnn-classification
                      #:bnn-predict
-                     #:bnn-summary))
-
+                     #:bnn-summary
+                     #:$hmm-loglik
+                     #:hmm
+                     #:hmm-p
+                     #:make-hmm
+                     #:hmm-k
+                     #:hmm-d
+                     #:hmm-initial
+                     #:hmm-transitions
+                     #:hmm-means
+                     #:hmm-sds
+                     #:hmm-loglik
+                     #:hmm-iterations
+                     #:hmm-fit
+                     #:hmm-filter
+                     #:hmm-smooth
+                     #:hmm-viterbi
+                     #:hmm-simulate
+                     #:hmm-stationary
+                     #:hmm-durations
+                     #:hmm-log-likelihood))
