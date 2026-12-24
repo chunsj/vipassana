@@ -20,17 +20,22 @@ Put the repository where ASDF can find it (for example ~/common-lisp/ or
 The package is vipassana, with the nickname vp.
 
 The code is in src/, one file per area, loaded in the order given in vipassana.asd
-(package, base, simd, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
+(package, base, simd, simd-avx2, numerics, dollar-ops, array-ops, linalg, optimization, gradients,
 distributions, multivariate, runtime, more-distributions, exact-inference, hmc, nuts,
 gibbs, smc, pmcmc, advi, doquery, diagnostics, neural-networks). The top-level
 vipassana.lisp lists them too and describes each, and (load "vipassana.lisp") still
 works without ASDF, loading the sources. Adding a file means adding it to
 vipassana.asd and to *vipassana-source-files* in vipassana.lisp; tests/24-source-files.lisp
 fails if the two lists and src/ disagree.
-Matrix products use SSE2 two-lane double vectors through SBCL's sb-simd contrib when the
-build is SBCL on x86-64 and (require :sb-simd) succeeds (src/simd.lisp); (simd-available-p) says
-whether it did. Anywhere else the original scalar loops run, and so they do with
-(let ((*use-simd* nil)) ...). The two give identical numbers; tests/25-simd.lisp checks it.
+Matrix products use SIMD through SBCL's sb-simd contrib when the build is SBCL on x86-64 and
+(require :sb-simd) succeeds: AVX2 with fused multiply-add (four doubles per instruction,
+src/simd-avx2.lisp) if the CPU has them, else SSE2 (two per instruction, src/simd.lisp). The CPU is
+asked when the library is loaded; (simd-available-p) gives :avx2, :sse2 or NIL, and
+(detect-simd-level) asks again, for an image saved on one machine and run on another. Anywhere else
+the original scalar loops run, and so they do with (let ((*use-simd* nil)) ...); *use-simd* :sse2
+picks SSE2 on an AVX2 machine. The SSE2 kernels give the same numbers as the scalar ones. The AVX2
+ones use fused multiply-add and agree to rounding (about 1e-15 of the largest entry), so results
+differ in the last bits from a run without them. tests/25-simd.lisp checks both.
 Loading the library prints nothing. The example models live in basic-examples.lisp (package vipassana-examples);
 after loading it, (vipassana-examples:run-examples) runs them all.
 

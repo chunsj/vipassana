@@ -12,6 +12,7 @@
                 :components ((:file "package")
                              (:file "base")
                              (:file "simd")
+                             (:file "simd-avx2")
                              (:file "numerics")
                              (:file "dollar-ops")
                              (:file "array-ops")

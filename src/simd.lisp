@@ -1,13 +1,17 @@
-;;;; src/simd.lisp -- SSE2 kernels for the matrix products, on SBCL (x86-64) only.
+;;;; src/simd.lisp -- SIMD kernels for the matrix products, on SBCL (x86-64) only.
 ;;;;
 ;;;; SBCL 2.2.6 and later ship the contrib SB-SIMD.  When it can be loaded, the feature
 ;;;; :VIPASSANA-SSE2 is set and %SIMD-MM-NN, %SIMD-MM-NT and %SIMD-MM-TN are defined with two
-;;;; double-floats per instruction (SB-SIMD-SSE2:F64.2; every x86-64 CPU has SSE2).  Anywhere
-;;;; else (another Lisp, another CPU, an SBCL without the contrib) the feature is not set, the
-;;;; kernels do not exist, and the scalar loops in array-ops.lisp run instead.  The result of
-;;;; %SIMD-MM-NN gives the same numbers as the scalar loop for finite inputs (the sums over the
-;;;; inner dimension are taken in the same order); the other two sum in a different order from a plain loop, so
-;;;; they agree to rounding.  *USE-SIMD* switches the kernels off, for tests and comparisons.
+;;;; double-floats per instruction (SB-SIMD-SSE2:F64.2; every x86-64 CPU has SSE2).  The packages
+;;;; for AVX2 and FMA, which give four per instruction and a fused multiply-add, set the feature
+;;;; :VIPASSANA-AVX2, and src/simd-avx2.lisp defines the kernels for them; the CPU is asked when the
+;;;; library is loaded (DETECT-SIMD-LEVEL), because such a kernel stops a CPU without them.  Anywhere
+;;;; else (another Lisp, another CPU, an SBCL without the contrib) the features are not set, the
+;;;; kernels do not exist, and the scalar loops in array-ops.lisp run instead.
+;;;;
+;;;; The SSE2 kernels give the same numbers as the scalar loops for finite inputs.  The AVX2 ones use
+;;;; fused multiply-add, which rounds once instead of twice, so they agree with the others to rounding
+;;;; only.  *USE-SIMD* chooses the kernels, for tests and comparisons.
 
 (in-package #:vipassana)
 
@@ -15,16 +19,47 @@
   (when (and (member :sbcl *features*) (member :x86-64 *features*))
     (handler-case (progn (require :sb-simd)
                          (when (find-package "SB-SIMD-SSE2")
-                           (pushnew :vipassana-sse2 *features*)))
+                           (pushnew :vipassana-sse2 *features*))
+                         ;; the AVX2 kernels also use SB-SIMD-AVX2::F64.4-PERMUTE4X64, which is not exported
+                         (when (and (find-package "SB-SIMD-AVX2") (find-package "SB-SIMD-FMA")
+                                    (let ((s (find-symbol "F64.4-PERMUTE4X64" "SB-SIMD-AVX2")))
+                                      (and s (fboundp s))))
+                           (pushnew :vipassana-avx2 *features*)))
       (error () nil))))
 
 (defvar *use-simd* t
-  "True to use the SSE2 matrix kernels when they exist (see src/simd.lisp).")
+  "T to use the best SIMD kernels this machine has, :SSE2 to use the SSE2 kernels even where AVX2 and
+FMA are there, NIL for the scalar loops.")
+
+(defvar *simd-best* nil
+  "The best kernel level of this machine: :AVX2, :SSE2 or NIL.  Set by DETECT-SIMD-LEVEL.")
+
+(defun detect-simd-level ()
+  "Ask the CPU what it has, set *SIMD-BEST* to :AVX2, :SSE2 or NIL and return it.  The library does
+this when it is loaded; call it again if a saved image runs on another machine."
+  (setf *simd-best*
+        (cond #+vipassana-avx2
+              ((ignore-errors
+                (and (sb-simd-internals:instruction-set-available-p (sb-simd-internals:find-instruction-set :avx2))
+                     (sb-simd-internals:instruction-set-available-p (sb-simd-internals:find-instruction-set :fma))))
+               :avx2)
+              #+vipassana-sse2
+              (t :sse2)
+              (t nil))))
+
+(detect-simd-level)
 
 (defun simd-available-p ()
-  "True if this build has the SSE2 kernels."
-  #+vipassana-sse2 t
-  #-vipassana-sse2 nil)
+  "The best kernel level of this machine, :AVX2 or :SSE2, or NIL when only the scalar loops exist."
+  *simd-best*)
+
+(declaim (inline %simd-level))
+(defun %simd-level ()
+  "The kernel level in use now: :AVX2, :SSE2 or NIL, from *USE-SIMD* and what the machine has."
+  (let ((u *use-simd*))
+    (cond ((null u) nil)
+          ((eq u :sse2) (and *simd-best* :sse2))
+          (t *simd-best*))))
 
 #+vipassana-sse2
 (progn

@@ -322,22 +322,36 @@ when an argument array holds nodes."
           (unless (zerop ail)
             (dotimes (j c) (incf (aref adj (+ jo j)) (* ail (aref g (+ go j)))))))))))
 
-;;; The matrix-product kernels use the SSE2 versions of src/simd.lisp when this build has them.
-;;; NT and TN run along the C dimension, so they stay scalar when C is too narrow to fill a vector.
+;;; The matrix-product kernels use the AVX2 and FMA versions of src/simd-avx2.lisp when this machine
+;;; has them, otherwise the SSE2 versions of src/simd.lisp, otherwise the scalar loops above.  (%SIMD-LEVEL)
+;;; tells which, from *USE-SIMD* and the CPU.  NT and TN run along the C dimension, so they stay on a
+;;; narrower kernel, or scalar, when C is too small to fill a vector.
 
 (defun %mm-nn (a b y r k c)
   "Y (R by C) += A (R by K) B (K by C), all row-major."
-  #+vipassana-sse2 (if *use-simd* (%simd-mm-nn a b y r k c) (%mm-nn-scalar a b y r k c))
+  #+vipassana-sse2
+  (let ((level (%simd-level)))
+    (cond #+vipassana-avx2 ((and (eq level :avx2) (%avx2-nn-fits-p r k c)) (%avx2-mm-nn a b y r k c))
+          (level (%simd-mm-nn a b y r k c))
+          (t (%mm-nn-scalar a b y r k c))))
   #-vipassana-sse2 (%mm-nn-scalar a b y r k c))
 
 (defun %mm-nt (g b adj r k c)
   "ADJ (R by K) += G (R by C) B' where B is K by C: row dot products."
-  #+vipassana-sse2 (if (and *use-simd* (>= c 4)) (%simd-mm-nt g b adj r k c) (%mm-nt-scalar g b adj r k c))
+  #+vipassana-sse2
+  (let ((level (%simd-level)))
+    (cond #+vipassana-avx2 ((and (eq level :avx2) (>= c 8) (zerop (mod c 4))) (%avx2-mm-nt g b adj r k c))
+          ((and level (>= c 4)) (%simd-mm-nt g b adj r k c))
+          (t (%mm-nt-scalar g b adj r k c))))
   #-vipassana-sse2 (%mm-nt-scalar g b adj r k c))
 
 (defun %mm-tn (a g adj r k c)
   "ADJ (K by C) += A' G where A is R by K and G is R by C."
-  #+vipassana-sse2 (if (and *use-simd* (>= c 4)) (%simd-mm-tn a g adj r k c) (%mm-tn-scalar a g adj r k c))
+  #+vipassana-sse2
+  (let ((level (%simd-level)))
+    (cond #+vipassana-avx2 ((and (eq level :avx2) (%avx2-tn-fits-p r k c)) (%avx2-mm-tn a g adj r k c))
+          ((and level (>= c 4)) (%simd-mm-tn a g adj r k c))
+          (t (%mm-tn-scalar a g adj r k c))))
   #-vipassana-sse2 (%mm-tn-scalar a g adj r k c))
 
 
