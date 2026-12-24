@@ -98,6 +98,9 @@
                      #:$ones
                      #:$rand
                      #:$randn
+                     #:*use-simd*
+                     #:simd-available-p
+                     #:detect-simd-level
                      #:$trace
                      #:$outer
                      #:$subvector

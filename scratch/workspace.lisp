@@ -20,3 +20,14 @@
 (mean)
 
 ($sum)
+
+($rand 100 100)
+
+(setf vp::*use-simd* nil)
+(let ((a ($rand 1000 1000))
+      (b ($rand 1000 1000)))
+  (time (loop :repeat 10 :do ($matmul a b)))
+  T)
+
+(identity vp::*use-simd*)
+(identity vp::*simd-best*)
